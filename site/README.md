@@ -15,6 +15,6 @@ py -3 -m http.server 4173 --bind 127.0.0.1 --directory site
 ## 发布及维护
 
 - 将 `site/` 作为静态站点的发布根目录。样式、图标与脚本都用相对路径，也可部署在项目子路径下。
-- 如果使用 GitHub Pages，从 `site/` 发布应将 **Settings → Pages → Source** 设为 **GitHub Actions**，并在 Pages 工作流中把 `site/` 作为上传的 artifact 目录。分支发布模式只能选仓库根目录或 `/docs`，不能直接选 `/site`。私有仓库能否启用 Pages 取决于帐号的套餐与权限；启用前请确认网站允许的可见范围。
+- GitHub Pages 使用 **Settings → Pages → Source → GitHub Actions**。推送到 `main` 后，只要 `site/` 或 Pages 工作流有改动，`.github/workflows/pages.yml` 就会上传 `site/` 并直接发布；也可以在 **Actions → Deploy landing page → Run workflow** 手动从 `main` 发布。不需要切换或维护 `gh-pages` 分支，也不需要配置个人访问令牌。
 - 下载区当前指向项目的 Releases 列表，不假设已有安装包。发布 Windows 安装程序后再填入核实过的资产链接；如提供备用下载地址，同时标明版本和可信 SHA-256。
 - `index.html` 是内容和演示示例，`style.css` 管理响应式布局与动效，`demo.js` 负责鼠标、触控、键盘切换及下载流程模拟。修改后检查桌面、手机、键盘导航及系统减少动画设置。
