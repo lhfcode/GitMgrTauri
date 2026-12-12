@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <meta name="description" content="GitMgr 是面向 Windows 的 Git / SVN 仓库工作台。管理本地工作副本，按自己的网络条件克隆 GitHub 仓库、下载并校验 Release 附件。">
+  <title>GitMgr · 仓库工作台</title>
+  <link rel="icon" type="image/png" href="./assets/gitmgr.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./demo.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-4-4 4 4 4-4M5 17v4h14v-4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 8v8m12-8c0 5-6 5-12 5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.53v-2.08c-3.12.68-3.77-1.33-3.77-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.21 3.26.93.1-.72.39-1.21.71-1.49-2.49-.28-5.1-1.24-5.1-5.54 0-1.22.44-2.22 1.15-3-.12-.29-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.74 10.74 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.97.72.78 1.15 1.78 1.15 3 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.03.76 2.08v3.07c0 .29.2.64.77.53A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header wrap">
+    <a class="brand" href="#top" aria-label="GitMgr 首页"><img src="./assets/gitmgr.png" width="32" height="32" alt="">GitMgr</a>
+    <nav aria-label="主导航">
+      <a href="#tools">功能</a>
+      <a href="#network">网络线路</a>
+      <a href="#download">发布状态</a>
+      <a class="nav-source" href="https://github.com/lhfcode/GitMgrTauri" aria-label="GitHub 源码仓库"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Git<span>Mgr</span></h1>
+        <p class="hero-claim">从本地仓库，到 GitHub 下载。</p>
+        <p class="hero-intro">一个面向 Windows 的仓库工作台：管理 Git / SVN 工作副本，克隆 GitHub 仓库，下载并校验 Release 附件。</p>
+        <a class="button button-primary" href="#download">查看 Windows 发布状态<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <figure class="preview" aria-labelledby="preview-note">
+        <div class="window">
+          <div class="window-bar">
+            <div><img src="./assets/gitmgr.png" width="20" height="20" alt=""> GitMgr <span class="window-subtitle">/ 仓库工作台</span></div>
+            <span class="window-badge">交互演示</span>
+          </div>
+          <div class="demo">
+            <div class="demo-nav">
+              <div class="demo-nav-title" aria-hidden="true">工作区</div>
+              <div class="demo-tabs" data-demo-tabs aria-label="工作台演示">
+                <button id="tab-library" data-panel="panel-library" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>仓库总览</button>
+                <button id="tab-copy" data-panel="panel-copy" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg>工作副本</button>
+                <button id="tab-acquire" data-panel="panel-acquire" type="button" disabled class="is-active"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>获取中心</button>
+              </div>
+            </div>
+            <div class="demo-main">
+              <section class="demo-panel" id="panel-acquire" aria-labelledby="panel-acquire-title">
+                <div class="demo-kicker">GitHub <span>/</span> Release 附件</div>
+                <h2 id="panel-acquire-title">获取中心</h2>
+                <div class="demo-label">候选线路 <span>本机代理可另行配置</span></div>
+                <div class="demo-route"><span data-route="official"><i></i> 官方 HTTPS</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span data-route="mirror"><i></i> 可信镜像</span></div>
+                <div class="demo-job">
+                  <div class="demo-job-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></div>
+                  <div class="job-file"><code>example-x64.zip</code><span id="demo-result" role="status">等待模拟 · 不会下载</span></div>
+                  <button class="demo-action" aria-controls="demo-result" type="button" disabled>模拟下载</button>
+                </div>
+              </section>
+              <section class="demo-panel" id="panel-library" aria-labelledby="panel-library-title" hidden>
+                <div class="demo-kicker">仓库目录 <span>/</span> 详细信息</div>
+                <h2 id="panel-library-title">仓库总览</h2>
+                <div class="demo-field"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><code>D:\work</code><span>本地目录</span></div>
+                <table class="demo-table">
+                  <thead><tr><th scope="col">名称 ↑</th><th scope="col">类型</th><th scope="col">状态</th></tr></thead>
+                  <tbody><tr><td>desktop-client</td><td>Git</td><td>有变更</td></tr><tr><td>toolkit</td><td>Git</td><td>干净</td></tr><tr><td>legacy-assets</td><td>SVN</td><td>干净</td></tr></tbody>
+                </table>
+              </section>
+              <section class="demo-panel" id="panel-copy" aria-labelledby="panel-copy-title" hidden>
+                <div class="demo-kicker">desktop-client <span>/</span> main</div>
+                <h2 id="panel-copy-title">工作副本</h2>
+                <div class="demo-field"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><code>src/settings.ts</code><span>文件差异</span></div>
+                <div class="demo-diff"><div><code>@@ -18,1 +18,1 @@</code></div><div class="diff-old"><code>− const theme = 'light';</code></div><div class="diff-new"><code>+ const theme = 'system';</code></div></div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <figcaption id="preview-note">切换工作区查看示例 · 演示不会运行 Git 命令或下载文件</figcaption>
+      </figure>
+    </section>
+
+    <section class="features wrap" id="tools" aria-labelledby="tools-title">
+      <div class="section-heading"><h2 id="tools-title">仓库多了，<br class="desktop-break">也能有条理。</h2><p>不用在文件夹、终端和浏览器标签之间来回找。把正在维护的项目放进仓库目录，再从同一个工作台处理变更。</p></div>
+      <div class="feature-list">
+        <article><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><div><h3>仓库总览</h3><p>拖入工作副本，或扫描整个目录。Git 与 SVN 放在一起，按状态、分组或路径排序，列表、图标和平铺随时切换。</p></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><div><h3>工作副本</h3><p>查看分支、提交历史与差异，按文件选择提交内容。多个仓库可批量更新，文本冲突能在工作台内处理。</p></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><div><h3>获取中心</h3><p>只想先拿到代码，可以浅克隆，以后再补历史。也可以按 Tag 选 Release 附件，或粘贴 GitHub 附件直链。</p></div></article>
+      </div>
+    </section>
+
+    <section class="network" id="network" aria-labelledby="network-title">
+      <div class="network-heading wrap"><h2 id="network-title">GitHub 下载慢，<br>先试线路，再下大文件。</h2><p>默认直连官方。你可以先检测 Git 线路，再按需配置本机代理或可信镜像；不会修改系统代理或 Git 的全局设置。</p></div>
+      <ol class="network-track wrap">
+        <li><span class="network-node">01</span><h3>先测线路</h3><p>实际读取远端 HEAD，确认 Git 连接可用，再开始克隆。</p></li>
+        <li><span class="network-node">02</span><h3>弱网可重跑</h3><p>有可信摘要时可复用已下载数据；符合条件的大附件支持分段下载。</p></li>
+        <li><span class="network-node">03</span><h3>校验再保存</h3><p>有预期 SHA-256 时比对附件；不匹配，不会写成最终文件。</p></li>
+      </ol>
+      <p class="network-note wrap"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>镜像只使用你信任的地址。不要把私有仓库交给第三方。</p>
+    </section>
+
+    <section class="download wrap" id="download" aria-labelledby="download-title">
+      <div><p class="platform"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg> Windows</p><h2 id="download-title">Windows 发布状态</h2><p>运行需要 WebView2；Git 与 SVN 功能分别需要相应的客户端。安装版不需要 Node.js 或 Rust。</p></div>
+      <div class="download-links">
+        <a class="button button-primary" href="https://github.com/lhfcode/GitMgrTauri/releases">查看 GitHub Releases<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        <p><strong>安装包暂未发布。</strong>发布后会列在 Releases。访问私有仓库需要登录且有权限。</p>
+      </div>
+    </section>
+  </main>
+  <footer class="footer wrap">
+    <a class="brand" href="#top" aria-label="GitMgr 回到页首"><img src="./assets/gitmgr.png" width="26" height="26" alt="">GitMgr</a>
+    <span>Rust · Tauri · Vue</span>
+    <a href="https://github.com/lhfcode/GitMgrTauri">GitHub 仓库 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+  </footer>
+</body>
+</html>
