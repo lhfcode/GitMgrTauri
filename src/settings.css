@@ -27,10 +27,10 @@
 .setting-control { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-shrink: 0; }
 .setting-wide .setting-control { justify-content: flex-start; }
 .setting-control:empty { display: none; }
-.settings-surface select, .settings-surface button { background: var(--ui-control-muted); border-color: var(--edge); border-radius: 7px; min-height: 33px; font-size: calc(12px * var(--ui-font-scale)); }
-.settings-surface select { min-width: 146px; max-width: 100%; }
-.settings-surface button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.settings-surface button:not(.primary, .setting-switch, .swatch):hover:not(:disabled) { background: var(--ui-control-hover); }
+.settings-surface button:not(.workbench-dropdown-trigger) { background: var(--ui-control-muted); border-color: var(--edge); border-radius: 7px; min-height: 33px; font-size: calc(12px * var(--ui-font-scale)); }
+.setting-select { min-width: 146px; max-width: 100%; }
+.settings-surface button:not(.workbench-dropdown-trigger) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.settings-surface button:not(.primary, .setting-switch, .swatch, .workbench-dropdown-trigger):hover:not(:disabled) { background: var(--ui-control-hover); }
 .setting-control input { width: 100%; }
 .setting-control button svg { width: 14px; height: 14px; flex: none; }
 .settings-surface .setting-switch { min-height: 22px; height: 22px; padding: 2px; width: 39px; border-radius: 22px; background: var(--ui-hover-strong); justify-content: flex-start; border: 1px solid var(--ui-line-strong); }
@@ -48,9 +48,39 @@
 .appearance-preset[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--sea); color: var(--sea); }
 .appearance-preset small { color: var(--muted); }
 .appearance-range { display: flex; align-items: center; gap: 8px; }
-.surface .appearance-range input[type="range"] { width: clamp(84px, 22cqw, 165px); padding: 0; margin: 0; accent-color: var(--sea); background: none; border: 0; cursor: pointer; }
+.appearance-range input[type="range"] {
+  appearance: none;
+  width: clamp(84px, 22cqw, 165px);
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  --range-track: linear-gradient(to right, var(--sea) var(--range-fill), var(--ui-control-hover) var(--range-fill));
+}
+.appearance-range input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--range-track);
+}
+.appearance-range input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -4.5px;
+  border: 2px solid var(--sea);
+  border-radius: 50%;
+  background: var(--ui-panel);
+}
+.appearance-range input[type="range"]:hover::-webkit-slider-thumb { background: var(--ui-control-hover); }
+.appearance-range input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--range-track); }
+.appearance-range input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box; width: 15px; height: 15px; border: 2px solid var(--sea); border-radius: 50%; background: var(--ui-panel);
+}
+@media (forced-colors: active) { .appearance-range input[type="range"] { appearance: auto; } }
 .appearance-range output { min-width: 3.5em; text-align: end; font-variant-numeric: tabular-nums; color: var(--muted); }
-.surface .setting-control input[type="color"] { width: 36px; height: 33px; flex: none; padding: 3px; cursor: pointer; }
 .theme-options, .swatches { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .settings-surface .theme-choice { display: grid; gap: 5px; padding: 4px 4px 6px; border-radius: 8px; width: 120px; grid-template-columns: minmax(0,1fr); background: var(--ui-control-muted); position: relative; }
 .settings-surface .theme-choice[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--sea); border-color: var(--sea); color: var(--sea); font-weight: 650; }
@@ -81,5 +111,5 @@
 @media (max-width: 800px) {
   .settings-content { padding: 22px 17px 40px; }
   .setting-row { gap: 9px; }
-  .settings-surface select { min-width: 110px; }
+  .setting-select { min-width: 110px; }
 }

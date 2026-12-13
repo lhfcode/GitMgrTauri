@@ -300,7 +300,7 @@ async function run(check, { noBlob = false, noProtocol = false } = {}) {
     }
     async function verifyCatalogSort() {
       const nameButton = query('[data-sort-field="name"]');
-      const viewButton = query('.catalog-view-trigger');
+      const viewButton = query('#catalog-view-menu-trigger');
       const search = query('.catalog-tools input');
       const names = '[...document.querySelectorAll(".catalog .repo-name, .catalog-details tbody .repo-name")].map(el => el.textContent.trim())';
       async function waitOrder(expected) {

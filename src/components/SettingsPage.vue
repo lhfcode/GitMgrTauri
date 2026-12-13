@@ -11,6 +11,7 @@ import {
 import { CATEGORY_LABELS, useUiText } from "../uiText";
 import SettingRow from "./SettingRow.vue";
 import SettingRange from "./SettingRange.vue";
+import SettingColor from "./SettingColor.vue";
 import SettingSelect from "./SettingSelect.vue";
 import { describeWallpaperError, WALLPAPER_ACCEPT } from "../wallpaper";
 import "../settings.css";
@@ -191,7 +192,7 @@ onMounted(() => {
             <h3>{{ t('语言', 'Language') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('界面语言', 'Display language')" :hint="t('切换主导航、设置与工作台主要页面。Git / SVN 命令输出保持原样。', 'Applies to navigation, settings and main workspace views. Git / SVN output is unchanged.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.language" :options="[opt('zh','简体中文','简体中文'),opt('en','English','English'),opt('system','跟随系统','System')]" @change="value => setUi('language', value as UiPreferences['language'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.language" :options="[opt('zh','简体中文','简体中文'),opt('en','English','English'),opt('system','跟随系统','System')]" @change="value => setUi('language', value as UiPreferences['language'])" />
               </SettingRow>
             </div>
           </section>
@@ -199,19 +200,19 @@ onMounted(() => {
             <h3>{{ t('启动与后台', 'Startup and background') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('启动页面','Start page')" :hint="t('下次启动 GitMgr 时打开的页面。','Opens the selected view the next time GitMgr launches.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.startupPage" :options="[opt('home','仓库总览','Overview'),opt('studio','工作副本','Working copies'),opt('acquire','获取中心','Downloads')]" @change="value => setUi('startupPage', value as UiPreferences['startupPage'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.startupPage" :options="[opt('home','仓库总览','Overview'),opt('studio','工作副本','Working copies'),opt('acquire','获取中心','Downloads')]" @change="value => setUi('startupPage', value as UiPreferences['startupPage'])" />
               </SettingRow>
               <SettingRow :label="t('启动时隐藏到托盘','Start in the system tray')" :hint="t('下次启动时不显示窗口，点击托盘图标可打开。','Launch without a window. Use the tray icon to restore it.')" v-slot="{ labelledby }">
                 <button type="button" class="setting-switch" role="switch" :aria-labelledby="labelledby" :aria-checked="ui.startHidden" @click="setUi('startHidden', !ui.startHidden)"><span /></button>
               </SettingRow>
               <SettingRow :label="t('关闭窗口时','When closing the window')" :hint="t('隐藏到托盘会保留下载和定时任务；退出时应用停止运行。','Keeping GitMgr in the tray lets downloads and scheduled tasks continue.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.closeToTray" :options="[opt('tray','隐藏到托盘','Hide to tray'),opt('quit','退出应用','Quit GitMgr')]" @change="value => setUi('closeToTray', value as UiPreferences['closeToTray'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.closeToTray" :options="[opt('tray','隐藏到托盘','Hide to tray'),opt('quit','退出应用','Quit GitMgr')]" @change="value => setUi('closeToTray', value as UiPreferences['closeToTray'])" />
               </SettingRow>
               <SettingRow :label="t('自动刷新状态','Refresh status automatically')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="store.settings.auto_refresh_secs" :options="[opt(0,'关闭','Off'),opt(30,'每 30 秒','Every 30 seconds'),opt(60,'每 1 分钟','Every minute'),opt(300,'每 5 分钟','Every 5 minutes')]" @change="value => setNumber('auto_refresh_secs',value)" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="store.settings.auto_refresh_secs" :options="[opt(0,'关闭','Off'),opt(30,'每 30 秒','Every 30 seconds'),opt(60,'每 1 分钟','Every minute'),opt(300,'每 5 分钟','Every 5 minutes')]" @change="value => setNumber('auto_refresh_secs',value)" />
               </SettingRow>
               <SettingRow :label="t('定时自动拉取','Scheduled pull')" :hint="t('只更新仓库列表中启用了「自动更新」的仓库。','Runs only for repositories with auto-update enabled.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="store.settings.auto_update_interval_mins" :options="[opt(0,'关闭','Off'),opt(30,'每 30 分钟','Every 30 minutes'),opt(60,'每 1 小时','Every hour'),opt(120,'每 2 小时','Every 2 hours'),opt(240,'每 4 小时','Every 4 hours')]" @change="value => setNumber('auto_update_interval_mins',value)" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="store.settings.auto_update_interval_mins" :options="[opt(0,'关闭','Off'),opt(30,'每 30 分钟','Every 30 minutes'),opt(60,'每 1 小时','Every hour'),opt(120,'每 2 小时','Every 2 hours'),opt(240,'每 4 小时','Every 4 hours')]" @change="value => setNumber('auto_update_interval_mins',value)" />
               </SettingRow>
             </div>
           </section>
@@ -233,7 +234,7 @@ onMounted(() => {
                 </div>
               </div>
               <SettingRow :label="t('默认扫描深度','Default scan depth')" :hint="t('指定扫描目录时查找仓库的层数。','Number of directory levels to search when scanning.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="store.settings.scan_depth" :options="[...new Set([1,2,3,4,5,6,7,8,store.settings.scan_depth])].map(n => ({ value:n, label:String(n) }))" @change="value => setNumber('scan_depth',value)" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="store.settings.scan_depth" :options="[...new Set([1,2,3,4,5,6,7,8,store.settings.scan_depth])].map(n => ({ value:n, label:String(n) }))" @change="value => setNumber('scan_depth',value)" />
               </SettingRow>
             </div>
           </section>
@@ -302,10 +303,10 @@ onMounted(() => {
             <h3>{{ t('背景、卡片与控件', 'Background, cards and controls') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('背景质感','Background texture')" :hint="t('改变侧栏和页面底色的质感。','Changes the surface of the sidebar and workspace.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="appearance.texture" :options="[opt('plain','纯色','Solid'),opt('mist','柔雾','Soft gradient'),opt('grid','细网格','Fine grid')]" @change="value => setLook('texture',value as Appearance['texture'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="appearance.texture" :options="[opt('plain','纯色','Solid'),opt('mist','柔雾','Soft gradient'),opt('grid','细网格','Fine grid')]" @change="value => setLook('texture',value as Appearance['texture'])" />
               </SettingRow>
               <SettingRow :label="t('背景色调','Background tint')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="appearance.tint" :options="[opt('neutral','默认','Default'),opt('cool','冷色','Cool'),opt('warm','暖色','Warm'),opt('accent','随强调色','Use accent')]" @change="value => setLook('tint',value as Appearance['tint'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="appearance.tint" :options="[opt('neutral','默认','Default'),opt('cool','冷色','Cool'),opt('warm','暖色','Warm'),opt('accent','随强调色','Use accent')]" @change="value => setLook('tint',value as Appearance['tint'])" />
               </SettingRow>
               <SettingRow :label="t('背景图片','Background image')" :hint="t('工作区底图。支持本地 PNG、JPEG、WebP，最大 8 MiB。','Workspace backdrop. Local PNG, JPEG and WebP, up to 8 MiB.')">
                 <template #feedback><p v-if="wallpaperFeedback" class="wallpaper-error" role="alert">{{ wallpaperFeedback }}</p></template>
@@ -319,8 +320,8 @@ onMounted(() => {
                   @preview="previewRange(control.key, $event)" @change="saveRange(control.key, $event)" />
               </SettingRow>
               <SettingRow :label="t('卡片底色', 'Card background color')" :hint="t('可自定义颜色，也可恢复为随主题变化。', 'Pick a custom color or reset it to follow the theme.')" v-slot="{ labelledby }">
-                <input type="color" :aria-labelledby="labelledby" :value="appearance.panelColor ?? themeColors.panelColor"
-                  @change="setLook('panelColor', ($event.target as HTMLInputElement).value)" />
+                <SettingColor :disabled="!active" :labelledby="labelledby" :value="appearance.panelColor ?? themeColors.panelColor"
+                  @change="color => setLook('panelColor', color)" />
                 <button type="button" :disabled="appearance.panelColor === null" @click="setLook('panelColor', null)">{{ t('随主题', 'Use theme') }}</button>
               </SettingRow>
             </div>
@@ -333,8 +334,8 @@ onMounted(() => {
                   @preview="previewRange('borderOpacity', $event)" @change="saveRange('borderOpacity', $event)" />
               </SettingRow>
               <SettingRow :label="t('线条颜色', 'Line color')" :hint="t('自定义边框和分割线的颜色，也可以恢复为随主题。', 'Choose a custom color for borders and dividers or let it follow the theme.')" v-slot="{ labelledby }">
-                <input type="color" :aria-labelledby="labelledby" :value="appearance.borderColor ?? themeColors.borderColor"
-                  @change="setLook('borderColor', ($event.target as HTMLInputElement).value)" />
+                <SettingColor :disabled="!active" :labelledby="labelledby" :value="appearance.borderColor ?? themeColors.borderColor"
+                  @change="color => setLook('borderColor', color)" />
                 <button type="button" :disabled="appearance.borderColor === null" @click="setLook('borderColor', null)">{{ t('随主题', 'Use theme') }}</button>
               </SettingRow>
             </div>
@@ -343,19 +344,19 @@ onMounted(() => {
             <h3>{{ t('字体、大小与颜色','Typography and text colors') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('字体','Font')" :hint="t('字体预览 · GitMgr Aa 123','Font preview · GitMgr Aa 123')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="appearance.font" :options="[opt('system','系统默认','System default'),opt('yahei','微软雅黑','Microsoft YaHei'),opt('mono','等宽字体','Monospace')]" @change="value => setLook('font',value as Appearance['font'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="appearance.font" :options="[opt('system','系统默认','System default'),opt('yahei','微软雅黑','Microsoft YaHei'),opt('mono','等宽字体','Monospace')]" @change="value => setLook('font',value as Appearance['font'])" />
               </SettingRow>
               <SettingRow :label="t('文字大小', 'Text size')" :hint="t('只调整文字，不改变界面缩放。', 'Changes text size without scaling the whole interface.')" v-slot="{ labelledby }">
                 <SettingRange :labelledby="labelledby" :value="appearance.fontScale" :min="TEXT_SCALE_LIMITS.min" :max="TEXT_SCALE_LIMITS.max"
                   @preview="previewRange('fontScale', $event)" @change="saveRange('fontScale', $event)" />
               </SettingRow>
               <SettingRow v-for="control in textColorControls" :key="control.key" :label="t(control.label[0], control.label[1])" :hint="t(control.hint[0], control.hint[1])" v-slot="{ labelledby }">
-                <input type="color" :aria-labelledby="labelledby" :value="appearance[control.key] ?? themeColors[control.key]"
-                  @change="setLook(control.key, ($event.target as HTMLInputElement).value)" />
+                <SettingColor :disabled="!active" :labelledby="labelledby" :value="appearance[control.key] ?? themeColors[control.key]"
+                  @change="color => setLook(control.key, color)" />
                 <button type="button" :disabled="appearance[control.key] === null" @click="setLook(control.key, null)">{{ t('随主题', 'Use theme') }}</button>
               </SettingRow>
               <SettingRow :label="t('界面缩放','Interface scale')" :hint="t('同时调整文字、图标和控件。','Scales text, icons and controls together.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="appearance.zoom" :options="ZOOM_LEVELS.map(n => ({value:n,label:n+'%'}))" @change="value => setLook('zoom',Number(value))" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="appearance.zoom" :options="ZOOM_LEVELS.map(n => ({value:n,label:n+'%'}))" @change="value => setLook('zoom',Number(value))" />
               </SettingRow>
               <div class="setting-actions"><button type="button" @click="resetAppearance">{{ t('恢复默认外观（保留图片）','Reset appearance (keep image)') }}</button></div>
             </div>
@@ -371,7 +372,7 @@ onMounted(() => {
             <h3>{{ t('界面动效','Interface motion') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('动画模式','Motion mode')" :hint="t('减少动效只保留较短的淡入；关闭后切换页面不再播放动画。','Reduced motion keeps a brief fade. Off removes page transition animation.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.motion" :options="[opt('system','跟随系统','System'),opt('full','完整动效','Full'),opt('reduced','减少动效','Reduced'),opt('off','关闭','Off')]" @change="value => setUi('motion',value as UiPreferences['motion'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.motion" :options="[opt('system','跟随系统','System'),opt('full','完整动效','Full'),opt('reduced','减少动效','Reduced'),opt('off','关闭','Off')]" @change="value => setUi('motion',value as UiPreferences['motion'])" />
               </SettingRow>
               <SettingRow :label="t('预览动效','Motion preview')" :hint="t('预览只影响界面，不会启动任务。','Preview only; no tasks are started.')">
                 <span :key="motionDemo" class="motion-demo" :class="{ 'motion-play': motionDemo }" aria-hidden="true"><FlashOutline /></span>
@@ -390,16 +391,16 @@ onMounted(() => {
             <h3>{{ t('导航与操作','Navigation and actions') }}</h3>
             <div class="setting-card">
               <SettingRow :label="t('命令面板','Command palette')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.shortcuts.palette" :options="[opt('p','Ctrl+P（也可用 Ctrl+K）','Ctrl+P (also Ctrl+K)'),opt('k','Ctrl+K','Ctrl+K'),opt('off','关闭','Off')]" @change="value => setShortcut('palette',value as Shortcuts['palette'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.shortcuts.palette" :options="[opt('p','Ctrl+P（也可用 Ctrl+K）','Ctrl+P (also Ctrl+K)'),opt('k','Ctrl+K','Ctrl+K'),opt('off','关闭','Off')]" @change="value => setShortcut('palette',value as Shortcuts['palette'])" />
               </SettingRow>
               <SettingRow :label="t('打开设置','Open settings')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.shortcuts.settings" :options="[opt('comma','Ctrl+,','Ctrl+,'),opt('period','Ctrl+.','Ctrl+.'),opt('off','关闭','Off')]" @change="value => setShortcut('settings',value as Shortcuts['settings'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.shortcuts.settings" :options="[opt('comma','Ctrl+,','Ctrl+,'),opt('period','Ctrl+.','Ctrl+.'),opt('off','关闭','Off')]" @change="value => setShortcut('settings',value as Shortcuts['settings'])" />
               </SettingRow>
               <SettingRow :label="t('切换工作区页面','Switch workspace views')" :hint="t('依次打开仓库总览、工作副本、获取中心。','Opens Overview, Working copies, and Downloads respectively.')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.shortcuts.navigation" :options="[opt('numbers','Ctrl+1 / 2 / 3','Ctrl+1 / 2 / 3'),opt('off','关闭','Off')]" @change="value => setShortcut('navigation',value as Shortcuts['navigation'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.shortcuts.navigation" :options="[opt('numbers','Ctrl+1 / 2 / 3','Ctrl+1 / 2 / 3'),opt('off','关闭','Off')]" @change="value => setShortcut('navigation',value as Shortcuts['navigation'])" />
               </SettingRow>
               <SettingRow :label="t('刷新仓库状态','Refresh repository status')" v-slot="{ labelledby }">
-                <SettingSelect :labelledby="labelledby" :model-value="ui.shortcuts.refresh" :options="[opt('shift-r','Ctrl+Shift+R','Ctrl+Shift+R'),opt('shift-u','Ctrl+Shift+U','Ctrl+Shift+U'),opt('off','关闭','Off')]" @change="value => setShortcut('refresh',value as Shortcuts['refresh'])" />
+                <SettingSelect :disabled="!active" :labelledby="labelledby" :model-value="ui.shortcuts.refresh" :options="[opt('shift-r','Ctrl+Shift+R','Ctrl+Shift+R'),opt('shift-u','Ctrl+Shift+U','Ctrl+Shift+U'),opt('off','关闭','Off')]" @change="value => setShortcut('refresh',value as Shortcuts['refresh'])" />
               </SettingRow>
               <div class="setting-actions"><button type="button" @click="setUi('shortcuts',{ ...DEFAULT_SHORTCUTS })">{{ t('恢复默认快捷键','Restore default shortcuts') }}</button></div>
             </div>

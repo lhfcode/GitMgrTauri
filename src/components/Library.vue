@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, h, ref, watch, type Component } from "vue";
-import { NDropdown, useMessage } from "naive-ui";
+import { computed, ref, watch, type Component } from "vue";
+import { useMessage } from "naive-ui";
 import {
-  AppsOutline, ArrowForward, Checkmark, ChevronDown, ChevronUp, FolderOpenOutline,
+  AppsOutline, ArrowForward, ChevronDown, ChevronUp, FilterOutline, FolderOpenOutline, FolderOutline,
   GitNetworkOutline, GridOutline, ListOutline, NewspaperOutline, SquareOutline, SwapVerticalOutline, TabletLandscapeOutline,
 } from "@vicons/ionicons5";
 import type { Project, RepoStatus, Vcs } from "../api";
@@ -11,6 +11,7 @@ import { isLibraryView, LIBRARY_VIEWS, type LibraryView } from "../preferences";
 import { useProjectStore } from "../stores/projects";
 import { useSettingsStore } from "../stores/settings";
 import { useUiText } from "../uiText";
+import WorkbenchDropdown from "./WorkbenchDropdown.vue";
 
 const { t, english } = useUiText();
 const props = defineProps<{ active: boolean }>();
@@ -25,8 +26,15 @@ const settings = useSettingsStore();
 const message = useMessage();
 const query = ref("");
 const filter = ref<Vcs | "all">("all");
-const menuOpen = ref(false);
-watch(() => props.active, active => { if (!active) menuOpen.value = false; });
+const groupFilter = ref<string | null>(null);
+type CatalogMenu = "type" | "group" | "view";
+const openMenu = ref<CatalogMenu | null>(null);
+watch(() => props.active, active => { if (!active) openMenu.value = null; });
+
+function updateMenu(kind: CatalogMenu, show: boolean) {
+  if (show) openMenu.value = kind;
+  else if (openMenu.value === kind) openMenu.value = null;
+}
 const view = computed(() => settings.settings.ui.libraryView);
 const isIconView = computed(() => view.value.endsWith("-icons"));
 
@@ -42,14 +50,6 @@ const layoutLabels = computed<Record<LibraryView, string>>(() => ({
   details: t("详细信息", "Details"),
   tiles: t("平铺", "Tiles"),
 }));
-const viewOptions = computed(() => LIBRARY_VIEWS.map(key => ({
-  key,
-  icon: () => h(layoutIcons[key], { class: "catalog-view-option-icon", "aria-hidden": "true" }),
-  label: () => h("span", { class: "catalog-view-option" }, [
-    layoutLabels.value[key],
-    key === view.value ? h(Checkmark, { "aria-hidden": "true" }) : null,
-  ]),
-})));
 
 async function changeView(key: string | number) {
   if (!isLibraryView(key)) return;
@@ -62,6 +62,45 @@ async function changeView(key: string | number) {
 
 const sort = ref<CatalogSort | null>(null);
 const collator = computed(() => new Intl.Collator(english.value ? "en" : "zh-CN", { numeric: true, sensitivity: "base" }));
+const groupNames = computed(() => [...new Set(store.projects.map(project => project.group))].sort(collator.value.compare));
+watch(groupNames, names => {
+  if (groupFilter.value !== null && !names.includes(groupFilter.value)) groupFilter.value = null;
+});
+const typeChoices = ["all", "git", "svn"] as const;
+const typeIcon = { all: FilterOutline, git: GitNetworkOutline, svn: FolderOpenOutline };
+const typeLabel = (type: typeof typeChoices[number]) => type === "all" ? t("全部", "All") : type === "git" ? "Git" : "SVN";
+const groupLabel = (name: string | null) => name === null ? t("全部分组", "All groups") : name || t("默认分组", "Default group");
+const groupKey = (name: string | null) => name === null ? "all" : `group:${name}`;
+
+const catalogMenus = computed(() => [
+  {
+    kind: "type", key: filter.value, label: typeLabel(filter.value), icon: typeIcon[filter.value],
+    ariaLabel: `${t("仓库类型", "Repository type")}: ${typeLabel(filter.value)}`,
+    options: typeChoices.map(key => ({ key, label: typeLabel(key), icon: typeIcon[key] })),
+  },
+  {
+    kind: "group", key: groupKey(groupFilter.value), label: groupLabel(groupFilter.value), icon: FolderOutline,
+    ariaLabel: `${t("仓库分组", "Repository group")}: ${groupLabel(groupFilter.value)}`,
+    options: [null, ...groupNames.value].map(name => ({ key: groupKey(name), label: groupLabel(name), icon: FolderOutline })),
+  },
+  {
+    kind: "view", key: view.value, label: t("查看", "View"), icon: layoutIcons[view.value],
+    ariaLabel: `${t("查看", "View")}: ${layoutLabels.value[view.value]}`,
+    options: LIBRARY_VIEWS.map(key => ({ key, label: layoutLabels.value[key], icon: layoutIcons[key] })),
+  },
+] as const);
+
+function selectMenu(kind: CatalogMenu, key: string) {
+  if (kind === "view") void changeView(key);
+  else if (kind === "type" && (key === "all" || key === "git" || key === "svn")) filter.value = key;
+  else if (kind === "group") {
+    if (key === "all") groupFilter.value = null;
+    else if (key.startsWith("group:") && groupNames.value.includes(key.slice(6))) {
+      groupFilter.value = key.slice(6);
+    }
+  }
+}
+
 const sortLabels = computed<Record<CatalogSortField, string>>(() => ({
   name: t("名称", "Name"), vcs: t("类型", "Type"), status: t("状态", "Status"), group: t("分组", "Group"), path: t("路径", "Path"),
 }));
@@ -97,6 +136,7 @@ const filtered = computed(() => {
   const keyword = query.value.toLowerCase();
   return store.projects.filter(p =>
     (filter.value === "all" || p.vcs === filter.value) &&
+    (groupFilter.value === null || p.group === groupFilter.value) &&
     `${p.alias} ${p.name} ${p.path} ${p.group}`.toLowerCase().includes(keyword),
   ).map(project => {
     const state = statusKind(store.statuses[project.path]);
@@ -142,39 +182,23 @@ const statusValues = computed(() => Object.values(store.statuses));
             :placeholder="t('按名称、分组或路径搜索', 'Search by name, group or path')"
             :aria-label="t('搜索仓库', 'Search repositories')"
           />
-          <select v-model="filter" :aria-label="t('仓库类型', 'Repository type')">
-            <option value="all">{{ t('全部', 'All') }}</option>
-            <option value="git">Git</option>
-            <option value="svn">SVN</option>
-          </select>
-          <n-dropdown
-            id="catalog-view-menu"
-            v-model:show="menuOpen"
-            role="menu"
-            :animated="settings.settings.ui.motion !== 'off'"
-            :options="viewOptions"
-            :value="view"
-            :node-props="option => ({ role: 'menuitemradio', 'aria-checked': (option.key === view ? 'true' : 'false'), 'aria-label': layoutLabels[option.key as LibraryView] })"
-            placement="bottom-end"
-            trigger="click"
-            @select="changeView"
-          >
-            <button
-              type="button"
-              class="catalog-view-trigger"
-              aria-haspopup="menu"
-              :aria-expanded="menuOpen"
-              :aria-controls="menuOpen ? 'catalog-view-menu' : undefined"
-              :aria-label="`${t('查看', 'View')}: ${layoutLabels[view]}`"
-              :title="layoutLabels[view]"
-              :disabled="!settings.loaded"
-              @keydown.tab="menuOpen = false"
-            >
-              <component :is="layoutIcons[view]" aria-hidden="true" />
-              {{ t('查看', 'View') }}
-              <ChevronDown class="view-chevron" aria-hidden="true" />
-            </button>
-          </n-dropdown>
+          <div class="catalog-menu-controls">
+            <WorkbenchDropdown
+              v-for="menu in catalogMenus"
+              :key="menu.kind"
+              :menu-id="`catalog-${menu.kind}-menu`"
+              :show="openMenu === menu.kind"
+              :options="menu.options"
+              :value="menu.key"
+              :label="menu.label"
+              :accessible-label="menu.ariaLabel"
+              :icon="menu.icon"
+              :scrollable="menu.kind === 'group'"
+              :disabled="menu.kind === 'view' && !settings.loaded"
+              @update:show="show => updateMenu(menu.kind, show)"
+              @select="key => selectMenu(menu.kind, key)"
+            />
+          </div>
         </div>
         <template v-if="rows.length">
           <div v-if="view !== 'details'" class="catalog-sort" role="group" :aria-label="t('仓库排序', 'Sort repositories')">
@@ -247,7 +271,7 @@ const statusValues = computed(() => Object.values(store.statuses));
           <h2>{{ store.projects.length ? t('没有匹配的仓库', 'No matching repositories') : t('从第一个仓库开始', 'Start with a repository') }}</h2>
           <p>
             {{ store.projects.length
-              ? t('换一个关键词，或切换仓库类型。', 'Try a different keyword or repository type.')
+              ? t('换一个关键词，或切换仓库类型或分组。', 'Try a different keyword, repository type, or group.')
               : t('添加已有的 Git / SVN 工作副本，或从 GitHub 克隆。克隆完成后会自动出现在这里。', 'Add a Git / SVN working copy or clone from GitHub. Cloned repositories appear here automatically.') }}
           </p>
           <button v-if="!store.projects.length" @click="emit('add')">
@@ -262,17 +286,9 @@ const statusValues = computed(() => Object.values(store.statuses));
 <style scoped>
 .catalog-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
 .catalog-tools input { flex: 1 1 12rem; }
-.catalog-view-trigger { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.catalog-view-trigger[aria-expanded="true"] { background: var(--ui-hover); border-color: var(--sea); color: var(--sea); }
-.catalog-view-trigger svg { width: 16px; height: 16px; }
-.catalog-view-trigger .view-chevron { width: 12px; height: 12px; }
-/* The teleported follower positions itself in viewport pixels. Keep those
-   coordinates unscaled, then apply the app zoom to the menu content only. */
-:global(.v-binder-follower-content:has(> #catalog-view-menu)) { zoom: calc(1 / var(--ui-zoom)); }
-:global(#catalog-view-menu) { zoom: var(--ui-zoom); }
-:global(.catalog-view-option-icon) { width: 16px; height: 16px; }
-:global(.catalog-view-option) { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-width: 106px; }
-:global(.catalog-view-option svg) { width: 15px; height: 15px; color: var(--sea); }
+.catalog-menu-controls { display: flex; gap: 8px; min-width: 0; max-width: 100%; }
+:deep(#catalog-group-menu-trigger) { flex: 0 1 auto; min-width: 0; }
+:deep(#catalog-group-menu-trigger span) { max-width: 12em; }
 
 .catalog-sort { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: calc(12px * var(--ui-font-scale)); }
 .catalog-sort > span { margin-inline-end: 2px; }

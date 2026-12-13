@@ -2,15 +2,19 @@
 /**
  * 历史页：提交 / 更新记录列表
  */
-import { ref, watch } from "vue";
+import { ref, useId, watch } from "vue";
+import { TimeOutline } from "@vicons/ionicons5";
+import WorkbenchDropdown from "../WorkbenchDropdown.vue";
 import { api, type LogEntry, type Project } from "../../api";
 
-const props = defineProps<{ project: Project }>();
+const props = defineProps<{ project: Project; active?: boolean }>();
 
 const entries = ref<LogEntry[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const limit = ref(50);
+const menuId = useId();
+const limits = [20, 50, 100, 200].map(count => ({ key: String(count), label: `${count} 条` }));
 
 watch(
   [() => props.project.path, () => props.project.vcs, limit],
@@ -38,16 +42,15 @@ watch(
   <div class="history">
     <n-space align="center" size="small" style="margin-bottom: 10px">
       <span class="hint">最近记录：</span>
-      <n-select
-        v-model:value="limit"
-        size="small"
-        style="width: 110px"
-        :options="[
-          { label: '20 条', value: 20 },
-          { label: '50 条', value: 50 },
-          { label: '100 条', value: 100 },
-          { label: '200 条', value: 200 },
-        ]"
+      <WorkbenchDropdown
+        :menu-id="`${menuId}-history-limit`"
+        :value="String(limit)"
+        :label="`${limit} 条`"
+        :accessible-label="`最近记录：${limit} 条`"
+        :icon="TimeOutline"
+        :options="limits"
+        :disabled="active === false"
+        @select="limit = Number($event)"
       />
     </n-space>
 

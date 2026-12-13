@@ -48,22 +48,31 @@ function mount(t) {
   const calls = [];
   const api = { getLog: (...args) => new Promise((resolve, reject) => { calls.push({ args, resolve, reject }); }) };
   const exports = {};
-  const load = id => { if (id === '../../api') return { api }; assert.equal(id, 'vue'); return vue; };
+  const load = id => {
+    if (id === '../../api') return { api };
+    if (id === '@vicons/ionicons5') return { TimeOutline: () => null };
+    if (id === '../WorkbenchDropdown.vue') return {
+      __esModule: true,
+      default: (_props, { attrs }) => vue.h('workbench-dropdown', attrs),
+    };
+    assert.equal(id, 'vue');
+    return vue;
+  };
   setupModule(exports, load);
   renderModule(exports, load);
   const History = Object.assign(exports.default, { render: exports.render });
   const project = vue.ref({ path: '/A', vcs: 'git' });
   const root = node('root');
   const app = renderer.createApp({ render: () => vue.h(History, { project: project.value }) });
-  for (const name of ['n-space', 'n-select', 'n-alert', 'n-spin', 'n-empty', 'n-tag']) {
+  for (const name of ['n-space', 'n-alert', 'n-spin', 'n-empty', 'n-tag']) {
     app.component(name, (_props, { attrs, slots }) => vue.h(name, attrs, slots.default?.()));
   }
   const vm = app.mount(root);
   const state = vm.$.subTree.component.setupState;
   t.after(() => { if (root.children.length) app.unmount(); });
   return { calls, project, state, app, setLimit: n => {
-    const handler = find(root, 'n-select').props['onUpdate:value'];
-    for (const update of [handler].flat()) update(n);
+    const handler = find(root, 'workbench-dropdown').props.onSelect;
+    handler(String(n));
   } };
 }
 const log = message => [{ hash: message, author: 'me', date: 'today', message }];

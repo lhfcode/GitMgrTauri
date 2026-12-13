@@ -7,6 +7,8 @@ import {invoke} from "@tauri-apps/api/core";
 import { api, type ScanHit } from "../api";
 import { projectPathKey, useProjectStore } from "../stores/projects";
 import { useSettingsStore } from "../stores/settings";
+import WorkbenchGroupField from "./WorkbenchGroupField.vue";
+import WorkbenchNumberField from "./WorkbenchNumberField.vue";
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -18,7 +20,18 @@ const show = defineModel<boolean>("show", { default: false });
 
 // 批量扫描
 const root = ref("");
-const depth = ref<number>(settingsStore.settings.scan_depth || 3);
+const minDepth = 1;
+const maxDepth = 8;
+const depth = ref<number | string>(settingsStore.settings.scan_depth || 3);
+const scanDepth = computed(() => clampDepth(depth.value));
+
+function clampDepth(value: number | string) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric)
+    ? Math.min(maxDepth, Math.max(minDepth, Math.trunc(numeric)))
+    : minDepth;
+}
+
 const scanning = ref(false);
 const hits = ref<ScanHit[]>([]);
 const scanned = ref(false);
@@ -31,15 +44,6 @@ async function choose(manual:boolean) { try { const path = await invoke<string|n
 
 // 分组选择：可选已有分组，也可输入新分组名
 const group = ref<string | null>(null);
-const groupOptions = computed(() => {
-  const set = new Set<string>();
-  for (const p of projectStore.projects) {
-    if (p.group) set.add(p.group);
-  }
-  return Array.from(set)
-    .sort((a, b) => a.localeCompare(b))
-    .map((g) => ({ label: g, value: g }));
-});
 
 // 开关弹窗即切换会话，不等待离场动画；仅保留扫描目录和深度。
 let session = 0;
@@ -84,7 +88,9 @@ async function doScan() {
   checkedPaths.value = [];
   scanned.value = false;
   try {
-    const found = await api.scanRepositories(path, depth.value || 1);
+    const maxScanDepth = scanDepth.value;
+    depth.value = maxScanDepth;
+    const found = await api.scanRepositories(path, maxScanDepth);
     if (!isCurrent(id)) return;
     const seen = new Set(registeredKeys.value);
     hits.value = found.filter(h => {
@@ -206,7 +212,7 @@ const hitColumns = computed(() => [
   <n-modal v-model:show="show" @after-leave="!show && emit('close')">
     <n-card
       title="添加项目"
-      style="width: 720px"
+      style="width: min(720px, calc(100% - 24px))"
       :bordered="false"
       closable
       @close="show = false"
@@ -214,30 +220,29 @@ const hitColumns = computed(() => [
       <n-tabs v-model:value="tab" type="segment" size="small">
         <n-tab-pane name="scan" tab="扫描目录">
           <n-space vertical size="large">
-            <n-space align="center" :wrap="false" style="width: 100%">
-              <n-input
-                v-model:value="root"
-                placeholder="选择或输入要扫描的根目录"
-                style="flex: 1"
-              />
-              <n-button @click="choose(false)">浏览…</n-button>
-              <n-input-number
-                v-model:value="depth"
-                :min="1"
-                :max="8"
-                style="width: 130px"
-              >
-                <template #prefix>深度</template>
-              </n-input-number>
-              <n-button
-                type="primary"
-                :loading="scanning"
-                :disabled="submitting || !root.trim()"
-                @click="doScan"
-              >
-                扫描
-              </n-button>
-            </n-space>
+            <div class="scan-controls">
+              <div class="scan-path-control">
+                <input
+                  v-model="root"
+                  class="workbench-input scan-path"
+                  aria-label="扫描根目录"
+                  placeholder="选择或输入要扫描的根目录"
+                />
+                <button type="button" class="workbench-button" @click="choose(false)">浏览…</button>
+              </div>
+              <div class="scan-actions">
+                <WorkbenchNumberField v-model="depth" class="scan-depth" prefix="深度" label="扫描深度"
+                  increase-label="增大扫描深度" decrease-label="减小扫描深度"
+                  :min="minDepth" :max="maxDepth" clamp-on-blur />
+                <button
+                  type="button"
+                  class="workbench-button primary"
+                  :aria-busy="scanning"
+                  :disabled="scanning || submitting || !root.trim()"
+                  @click="doScan"
+                >{{ scanning ? '扫描中…' : '扫描' }}</button>
+              </div>
+            </div>
             <n-data-table
               v-if="scanned && hits.length"
               :columns="hitColumns"
@@ -252,16 +257,8 @@ const hitColumns = computed(() => [
               v-else-if="!scanning"
               description="输入目录后点击扫描，自动发现其中的 git / svn 仓库"
             />
-            <n-space v-if="scanned && hits.length" :wrap="false" style="width: 100%" align="center">
-              <n-select
-                v-model:value="group"
-                filterable
-                tag
-                clearable
-                :options="groupOptions"
-                placeholder="选择分组（可选，输入名称可新建）"
-                style="flex: 1"
-              />
+            <div v-if="scanned && hits.length" class="scan-group-row">
+              <WorkbenchGroupField v-model="group" :disabled="!show || tab !== 'scan'" />
               <n-button
                 type="primary"
                 :disabled="submitting || checkedPaths.length === 0"
@@ -269,25 +266,23 @@ const hitColumns = computed(() => [
               >
                 添加所选（{{ checkedPaths.length }}）
               </n-button>
-            </n-space>
+            </div>
           </n-space>
         </n-tab-pane>
 
         <n-tab-pane name="manual" tab="手动添加">
           <n-space vertical size="large">
-            <n-input
-              v-model:value="manualPath"
-              placeholder="选择或输入仓库目录的完整路径"
-              @keyup.enter="addManual"
-            ><template #suffix><n-button text @click="choose(true)">浏览…</n-button></template></n-input>
-            <n-select
-              v-model:value="group"
-              filterable
-              tag
-              clearable
-              :options="groupOptions"
-              placeholder="选择分组（可选，输入名称可新建）"
-            />
+            <div class="scan-path-control">
+              <input
+                v-model="manualPath"
+                class="workbench-input scan-path"
+                aria-label="仓库目录"
+                placeholder="选择或输入仓库目录的完整路径"
+                @keyup.enter="addManual"
+              />
+              <button type="button" class="workbench-button" @click="choose(true)">浏览…</button>
+            </div>
+            <WorkbenchGroupField v-model="group" :disabled="!show || tab !== 'manual'" />
             <n-space justify="end">
               <n-button type="primary" :disabled="submitting || scanning || !manualPath.trim()" @click="addManual">
                 添加
@@ -299,3 +294,17 @@ const hitColumns = computed(() => [
     </n-card>
   </n-modal>
 </template>
+
+<style scoped>
+.scan-controls,
+.scan-path-control,
+.scan-actions { display: flex; gap: 8px; }
+.scan-controls,
+.scan-actions { flex-wrap: wrap; }
+.scan-path-control { flex: 1 1 14rem; min-width: 0; }
+.scan-path { flex: 1; width: 0; }
+.scan-path-control button,
+.scan-actions button { white-space: nowrap; }
+.scan-depth { --number-value-width: 2em; }
+.scan-group-row { display: flex; align-items: center; gap: 8px; }
+</style>

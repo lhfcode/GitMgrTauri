@@ -7,16 +7,20 @@ import ts from 'typescript';
 import { compileScript, parse } from 'vue/compiler-sfc';
 import { createRenderer, h, nextTick, shallowReactive } from 'vue';
 
-const filename = 'SideBySideCompare.vue';
-const source = readFileSync(new URL('../src/components/' + filename, import.meta.url), 'utf8');
-const { descriptor } = parse(source, { filename });
-const script = compileScript(descriptor, { id: filename, inlineTemplate: true });
-const { outputText } = ts.transpileModule(script.content, { compilerOptions: {
-  module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
-}});
-const exports = {};
-new Function('exports', 'require', outputText)(exports, createRequire(import.meta.url));
-const Compare = exports.default;
+const require = createRequire(import.meta.url);
+function loadComponent(filename) {
+  const source = readFileSync(new URL('../src/components/' + filename, import.meta.url), 'utf8');
+  const { descriptor } = parse(source, { filename });
+  const script = compileScript(descriptor, { id: filename, inlineTemplate: true });
+  const { outputText } = ts.transpileModule(script.content, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+  }});
+  const exports = {};
+  new Function('exports', 'require', outputText)(exports, id =>
+    id.endsWith('.vue') ? { __esModule: true, default: loadComponent(id) } : require(id));
+  return exports.default;
+}
+const Compare = loadComponent('SideBySideCompare.vue');
 
 // Mount the real template and drive its events, counting mounted host nodes (not VNodes).
 function mount(t, data) {
@@ -62,6 +66,8 @@ function mount(t, data) {
   return { props, all, cls, scrolls, groups: () => all().filter(n => n.tag === 'n-radio-group'),
     page: async label => { const b = all().find(n => n.tag === 'button' && n.text === label);
       assert.ok(b && !b.attrs.disabled); await b.attrs.onClick(); await nextTick(); },
+    step: async direction => { const b = cls('workbench-number-step')[direction === 'up' ? 1 : 0];
+      if (!b.attrs.disabled) await b.attrs.onClick(); await nextTick(); return tag('input').value; },
     jump: async number => { const input = tag('input'); input.value = String(number); input.events.input({target: input});
       await nextTick(); tag('form').attrs.onSubmit({ preventDefault() {} }); await nextTick(); },
   };
@@ -121,6 +127,10 @@ test('大量冲突的跳转、尾页和文件切换维持渲染上限与正确�
   const ui = mount(t, fixture(6001, spans));
   assert.ok(ui.all().length < 2500, 'navigation must not render one option per block');
   assert.equal(ui.cls('cmp-row').length, 120);
+  assert.equal(await ui.step('down'), 1, 'stepper respects the first conflict');
+  assert.equal(await ui.step('up'), 2);
+  await ui.jump(3002);
+  assert.equal(ui.scrolls.length, 0, 'out-of-range input does not jump');
   await ui.jump(3000);
   assert.equal(ui.scrolls.at(-1).attrs.class, 'cmp-bar');
   assert.equal(ui.scrolls.at(-1).attrs['data-row'], 5998);

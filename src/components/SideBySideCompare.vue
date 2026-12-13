@@ -7,6 +7,7 @@
  */
 import { computed, nextTick, ref, watch } from "vue";
 import type { BlockChoice, ConflictBlock, ConflictCompare } from "../api";
+import WorkbenchNumberField from "./WorkbenchNumberField.vue";
 
 const props = defineProps<{
   compare: ConflictCompare;
@@ -130,13 +131,15 @@ function cellClass(row: RowView, side: "left" | "right") {
   <div ref="container" class="cmp">
     <div class="cmp-head">
       <nav v-if="pageCount > 1" class="cmp-pages" aria-label="对比分页">
-        <button type="button" :disabled="page === 0" @click="showRow((page - 1) * PAGE_SIZE)">上一页</button>
+        <button type="button" class="workbench-button" :disabled="page === 0" @click="showRow((page - 1) * PAGE_SIZE)">上一页</button>
         <span>第 {{ page + 1 }} / {{ pageCount }} 页</span>
-        <button type="button" :disabled="page + 1 >= pageCount" @click="showRow((page + 1) * PAGE_SIZE)">下一页</button>
-        <form v-if="blocks.length" @submit.prevent="jumpToBlock">
-          <label>冲突 #<input v-model.number="jumpNumber" type="number" min="1" :max="blocks.length" required /></label>
+        <button type="button" class="workbench-button" :disabled="page + 1 >= pageCount" @click="showRow((page + 1) * PAGE_SIZE)">下一页</button>
+        <form v-if="blocks.length" novalidate @submit.prevent="jumpToBlock">
+          <span aria-hidden="true">冲突 #</span>
+          <WorkbenchNumberField v-model="jumpNumber" :min="1" :max="blocks.length" label="冲突序号"
+            increase-label="增大冲突序号" decrease-label="减小冲突序号" />
           <span>/ {{ blocks.length }}</span>
-          <button type="submit" :disabled="!validJump">跳转</button>
+          <button type="submit" class="workbench-button" :disabled="!validJump">跳转</button>
         </form>
       </nav>
       <div class="cmp-head-cell">
@@ -217,10 +220,10 @@ function cellClass(row: RowView, side: "left" | "right") {
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px 10px;
-  border-bottom: 1px solid #ececec;
+  border-bottom: 1px solid var(--edge);
 }
-.cmp-pages form { display: inline-flex; align-items: center; gap: 4px; }
-.cmp-pages input { width: 6em; }
+.cmp-pages form { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cmp-pages button:not(.workbench-number-step) { padding: 4px 8px; }
 .cmp-head-cell {
   display: flex;
   align-items: center;

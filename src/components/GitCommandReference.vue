@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { CopyOutline, SearchOutline, Star, StarOutline } from "@vicons/ionicons5";
+import { CloseCircleOutline, CopyOutline, SearchOutline, Star, StarOutline } from "@vicons/ionicons5";
 import { NDropdown, useMessage } from "naive-ui";
 import { api } from "../api";
 import {
@@ -13,6 +13,11 @@ const { t } = useUiText();
 const message = useMessage();
 const settingsStore = useSettingsStore();
 const query = ref("");
+const searchInput = ref<HTMLInputElement>();
+function clearSearch() {
+  query.value = "";
+  searchInput.value?.focus();
+}
 const tab = ref("all");
 const favoriteNames = computed(() => new Set(settingsStore.settings.ui.gitCommandFavorites));
 const favoriteCount = computed(() => GIT_COMMAND_GROUPS.reduce((total, group) =>
@@ -134,11 +139,14 @@ async function runGitHelp(topic: string) {
       </div>
 
       <div class="panel reference-tools">
-        <label class="reference-search">
-          <SearchOutline aria-hidden="true" />
-          <input v-model="query" type="search" :aria-label="t('搜索 Git 命令', 'Search Git commands')"
-            :placeholder="t('搜索命令、参数或用途，例如 --unshallow', 'Search commands, options, or descriptions, e.g. --unshallow')" />
-        </label>
+        <div class="reference-search">
+          <SearchOutline class="reference-search-icon" aria-hidden="true" />
+          <input ref="searchInput" v-model="query" type="search" :aria-label="t('搜索 Git 命令', 'Search Git commands')"
+            :placeholder="t('搜索命令、参数或用途，例如 --unshallow', 'Search commands, options, or descriptions, e.g. --unshallow')"
+            @keydown.esc.prevent="clearSearch" />
+          <button v-if="query" type="button" class="reference-search-clear"
+            :aria-label="t('清空搜索','Clear search')" @click="clearSearch"><CloseCircleOutline aria-hidden="true" /></button>
+        </div>
         <button v-if="query" type="button" @click="query = ''">{{ t('清除搜索', 'Clear search') }}</button>
       </div>
       <div id="git-command-panel" role="tabpanel" :aria-labelledby="`git-command-tab-${tab}`" tabindex="0">
@@ -170,7 +178,7 @@ async function runGitHelp(topic: string) {
                 </div>
               </div>
               <details v-if="usages.length" :key="query.trim()" :open="expandUsages" class="reference-usages">
-                <summary>{{ t('常用用法', 'Common usages') }} ({{ usages.length }})</summary>
+                <summary class="workbench-disclosure">{{ t('常用用法', 'Common usages') }} ({{ usages.length }})</summary>
                 <ul>
                   <li v-for="[args, usageZh, usageEn] in usages" :key="args" class="reference-command reference-usage">
                     <code>{{ gitCommandName(name) }} {{ args }}</code>
@@ -231,11 +239,17 @@ async function runGitHelp(topic: string) {
 .reference-tab-count { min-width: 1em; text-align: center; color: var(--muted); }
 .reference-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
 .reference-search { position: relative; flex: 1 1 16rem; min-width: 0; }
-.reference-search svg {
+.reference-search-icon {
   pointer-events: none; position: absolute; inset-inline-start: 10px; inset-block-start: 50%;
   transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted);
 }
-.git-reference .reference-search input { width: 100%; padding-inline-start: 34px; }
+.git-reference .reference-search input { appearance: none; width: 100%; padding-inline: 34px; }
+.reference-search input::-webkit-search-cancel-button { display: none; }
+.git-reference .reference-search-clear {
+  position: absolute; inset-inline-end: 5px; inset-block-start: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--muted);
+}
+.reference-search-clear svg { width: 16px; height: 16px; }
 .git-reference .reference-meta { font-size: calc(12px * var(--ui-font-scale)); margin: 10px 0 12px; }
 .reference-group { padding: 0; margin-bottom: 14px; }
 .reference-group header {
@@ -247,10 +261,7 @@ async function runGitHelp(topic: string) {
 .reference-commands { padding: 0 14px; }
 .reference-item + .reference-item { border-top: 1px solid var(--edge); }
 .reference-usages { margin: 0 0 8px; color: var(--muted); }
-.reference-usages summary {
-  width: fit-content; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: calc(12px * var(--ui-font-scale));
-}
-.reference-usages summary:hover { color: var(--sea); background: var(--ui-hover); }
+.reference-usages summary { font-size: calc(12px * var(--ui-font-scale)); }
 .reference-usages ul {
   margin-top: 4px; padding: 0 8px; border-radius: 6px; background: var(--ui-panel-muted);
 }

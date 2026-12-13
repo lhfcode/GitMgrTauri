@@ -5,6 +5,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useMessage, useDialog } from "naive-ui";
+import { DownloadOutline, GitBranchOutline, GitCommitOutline, GitNetworkOutline } from "@vicons/ionicons5";
+import WorkbenchDropdown from "./WorkbenchDropdown.vue";
+import WorkbenchNumberField from "./WorkbenchNumberField.vue";
 import type { Project } from "../api";
 import { useProjectStore, projectPathKey } from "../stores/projects";
 import {
@@ -17,6 +20,7 @@ import {
   type Asset,
   type Entry,
 } from "../acquisition";
+defineProps<{ active: boolean }>();
 const emit = defineEmits<{
   busy: [value: boolean];
   open: [project: Project];
@@ -30,19 +34,34 @@ const repo = ref(""),
   dir = ref(""),
   tag = ref("latest"),
   mode = ref<"shallow" | "fullDefault" | "full" | "complete">("shallow"),
-  depth = ref(1),
-  deepenBy = ref(0),
+  depth = ref<number | string>(1),
+  deepenBy = ref<number | string>(0),
   url = ref(""),
   file = ref(""),
   hash = ref(""),
   parallel = ref(true);
+const cloneModes = computed(() => [
+  { key: "shallow", label: t("浅克隆 · 只取近期提交", "Shallow clone · recent commits"), icon: GitCommitOutline },
+  { key: "complete", label: t("先浅克隆，再补全历史", "Shallow clone, then fetch history"), icon: DownloadOutline },
+  { key: "fullDefault", label: t("完整克隆 · 仅默认分支", "Full clone · default branch only"), icon: GitBranchOutline },
+  { key: "full", label: t("完整克隆 · 所有分支", "Full clone · all branches"), icon: GitNetworkOutline },
+] as const);
+const selectedCloneMode = computed(() => cloneModes.value.find(option => option.key === mode.value) ?? cloneModes.value[0]);
+function changeCloneMode(key: string) {
+  const option = cloneModes.value.find(option => option.key === key);
+  if (option) mode.value = option.key;
+}
 const usesDepth = computed(
   () => mode.value === "shallow" || mode.value === "complete",
 );
+function validDepth(value: number | string, min: number) {
+  return typeof value === "number" && Number.isInteger(value) && value >= min;
+}
+const validCloneDepth = computed(() => !usesDepth.value || validDepth(depth.value, 1));
 const cloneTask = computed<CloneTask>(() => ({
   kind: "clone",
   repo: repo.value.trim(),
-  depth: usesDepth.value ? depth.value : 0,
+  depth: usesDepth.value ? (validCloneDepth.value ? Number(depth.value) : NaN) : 0,
   complete: mode.value === "complete",
   singleBranch: mode.value === "fullDefault",
 }));
@@ -329,11 +348,12 @@ async function copyCloneCommands() {
   }
 }
 function start() {
+  if (!canStart.value) return;
   let items: Task[];
   if (type.value === "clone") items = [cloneTask.value];
   else if (type.value === "deepen")
     items = [
-      { kind: "deepen", repo: repo.value.trim(), depth: deepenBy.value },
+      { kind: "deepen", repo: repo.value.trim(), depth: Number(deepenBy.value) },
     ];
   else if (type.value === "link")
     items = [
@@ -358,7 +378,7 @@ const canStart = computed(
       ? url.value.trim() && file.value.trim()
       : type.value === "release"
         ? fromList.value.length
-        : repo.value.trim()),
+        : repo.value.trim() && (type.value === "clone" ? validCloneDepth.value : validDepth(deepenBy.value, 0))),
 );
 function remove(row: Entry) {
   dialog.warning({
@@ -447,15 +467,20 @@ const modes = [
             /></label>
             <template v-if="type === 'clone'">
               <div class="clone-mode-row">
-                <label>
-                  {{ t('克隆方式','Clone mode') }}
-                  <select v-model="mode">
-                    <option value="shallow">{{ t('浅克隆 · 只取近期提交','Shallow clone · recent commits') }}</option>
-                    <option value="complete">{{ t('先浅克隆，再补全历史','Shallow clone, then fetch history') }}</option>
-                    <option value="fullDefault">{{ t('完整克隆 · 仅默认分支','Full clone · default branch only') }}</option>
-                    <option value="full">{{ t('完整克隆 · 所有分支','Full clone · all branches') }}</option>
-                  </select>
-                </label>
+                <div class="clone-mode-field">
+                  <span>{{ t('克隆方式', 'Clone mode') }}</span>
+                  <WorkbenchDropdown
+                    menu-id="clone-mode-menu"
+                    :value="mode"
+                    :label="selectedCloneMode.label"
+                    :accessible-label="`${t('克隆方式', 'Clone mode')}: ${selectedCloneMode.label}`"
+                    :icon="selectedCloneMode.icon"
+                    :options="cloneModes"
+                    :disabled="!active || busy || !ready"
+                    stretch
+                    @select="changeCloneMode"
+                  />
+                </div>
                 <div class="clone-command-preview">
                   <div class="clone-command-heading">
                     <span id="clone-command-label">{{ t('Git 命令预览','Git command preview') }}</span>
@@ -471,17 +496,17 @@ const modes = [
                   </output>
                 </div>
               </div>
-              <label v-if="usesDepth">
-                {{ t('提交深度','Commit depth') }}
-                <input v-model.number="depth" type="number" min="1" step="1" />
-              </label>
+              <div v-if="usesDepth" class="fetch-number">
+                <span>{{ t('提交深度','Commit depth') }}</span>
+                <WorkbenchNumberField v-model="depth" :min="1" :label="t('提交深度','Commit depth')"
+                  :increase-label="t('增大提交深度','Increase commit depth')" :decrease-label="t('减小提交深度','Decrease commit depth')" />
+              </div>
             </template>
-            <label v-if="type === 'deepen'"
-              >{{ t('追加提交数（0 表示补全）','Additional commits (0 for all)') }}<input
-                v-model.number="deepenBy"
-                type="number"
-                min="0"
-            /></label>
+            <div v-if="type === 'deepen'" class="fetch-number">
+              <span>{{ t('追加提交数（0 表示补全）','Additional commits (0 for all)') }}</span>
+              <WorkbenchNumberField v-model="deepenBy" :min="0" :label="t('追加提交数（0 表示补全）','Additional commits (0 for all)')"
+                :increase-label="t('增加追加提交数','Increase additional commits')" :decrease-label="t('减少追加提交数','Decrease additional commits')" />
+            </div>
             <template v-if="type === 'release'"
               ><label
                 >Release Tag
@@ -572,6 +597,8 @@ const modes = [
             <p aria-live="polite">{{ status }}</p>
             <progress
               v-if="busy"
+              class="workbench-progress"
+              :aria-label="t('传输进度','Transfer progress')"
               :value="total ? bytes : undefined"
               :max="total || 1"
             /><small v-if="bytes"
@@ -583,7 +610,7 @@ const modes = [
               {{ t('进入工作副本 →','Open working copy →') }}
             </button>
             <details v-if="logs.length">
-              <summary>{{ t('查看本次日志','Show transfer log') }}</summary>
+              <summary class="workbench-disclosure">{{ t('查看本次日志','Show transfer log') }}</summary>
               <div v-for="(line, i) in logs" :key="i">{{ line }}</div>
             </details>
           </section>
@@ -743,13 +770,16 @@ const modes = [
   margin: 0;
   min-width: 0;
 }
-.fetch label {
+.fetch label,
+.fetch-number {
   display: grid;
   gap: 6px;
   margin: 13px 0;
   font-size: calc(13px * var(--ui-font-scale));
   font-weight: 600;
 }
+.fetch-number .workbench-number { width: min(100%, 15rem); }
+.fetch-number :deep(.workbench-number-value) { flex: 1; }
 .clone-mode-row {
   display: flex;
   flex-wrap: wrap;
@@ -757,16 +787,11 @@ const modes = [
   gap: 8px 14px;
   margin: 13px 0;
 }
-.fetch .clone-mode-row label,
+.clone-mode-field,
 .clone-command-preview {
   flex: 1 1 200px;
   min-width: 0;
   margin: 0;
-}
-.clone-mode-row select {
-  min-width: 0;
-}
-.clone-command-preview {
   display: grid;
   gap: 6px;
   font-size: calc(13px * var(--ui-font-scale));
@@ -835,10 +860,6 @@ const modes = [
   border-top: 1px solid var(--edge);
   padding: 5px 0;
 }
-.monitor progress {
-  width: 100%;
-  accent-color: var(--sea);
-}
 .asset-list {
   max-height: 225px;
   overflow: auto;
@@ -861,9 +882,6 @@ const modes = [
 }
 .record p {
   font-size: calc(12px * var(--ui-font-scale));
-}
-.fetch input[type="checkbox"] {
-  accent-color: var(--sea);
 }
 .monitor details {
   max-height: 280px;

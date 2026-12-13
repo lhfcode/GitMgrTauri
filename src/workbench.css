@@ -217,17 +217,16 @@ body { margin: 0; zoom: var(--ui-zoom); height: calc(100dvh / var(--ui-zoom)); f
   margin: 0;
 }
 .surface button,
-.surface select,
 .surface input,
-.surface textarea {
+.surface textarea,
+.workbench-button,
+.workbench-input {
   box-sizing: border-box;
   font: inherit;
 }
 .surface button,
-.surface select {
+.workbench-button {
   cursor: pointer;
-}
-.surface button {
   background: var(--ui-control);
   color: var(--ink);
   border: 1px solid var(--ui-line-strong);
@@ -235,22 +234,29 @@ body { margin: 0; zoom: var(--ui-zoom); height: calc(100dvh / var(--ui-zoom)); f
   padding: 8px 13px;
   line-height: 1.35;
 }
-.surface button:hover:not(:disabled) {
+.surface button:hover:not(:disabled),
+.workbench-button:hover:not(:disabled) {
   border-color: var(--sea);
   color: var(--sea);
 }
-.surface button.primary {
+.surface button.primary,
+.workbench-button.primary {
   background: var(--sea);
   color: var(--on-accent);
   border-color: var(--sea);
 }
-.surface button:disabled {
+.workbench-button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sea) 90%, var(--ink));
+  color: var(--on-accent);
+}
+.surface button:disabled,
+.workbench-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.surface input:not([type="checkbox"], [type="radio"]),
+.surface input:not([type="checkbox"], [type="radio"], [type="range"], .workbench-number-value),
 .surface textarea,
-.surface select {
+.workbench-input {
   border: 1px solid var(--ui-line-strong);
   background: var(--ui-control);
   color: var(--ink);
@@ -258,14 +264,135 @@ body { margin: 0; zoom: var(--ui-zoom); height: calc(100dvh / var(--ui-zoom)); f
   padding: 8px 10px;
   min-width: 0;
 }
-/* Keep native option lists readable over a detailed wallpaper. */
-.surface select option, .surface select optgroup { background-color: var(--ui-panel); color: var(--ink); }
-.surface select:focus,
+
 .surface :focus-visible,
-.app-sidebar :focus-visible {
+.app-sidebar :focus-visible,
+.workbench-input:focus-visible,
+.workbench-button:focus-visible {
   outline: 2px solid var(--sea);
   outline-offset: 2px;
 }
+/* Specialized controls keep their HTML keyboard behavior and use the same workbench tokens. */
+.workbench-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.workbench-number-prefix { margin-inline: 4px 2px; color: var(--muted); }
+.workbench-number .workbench-number-step {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.workbench-number .workbench-number-step:hover:not(:disabled) { background: var(--ui-control-hover); }
+.workbench-number-value {
+  appearance: textfield;
+  box-sizing: border-box;
+  width: var(--number-value-width, 6em);
+  min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.workbench-number-value::-webkit-inner-spin-button { appearance: none; }
+.workbench-number-value:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
+.workbench-number:has(.workbench-number-value:disabled) { opacity: .6; }
+
+.surface input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 4px;
+  background: var(--ui-control);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.surface input[type="checkbox"]:checked,
+.surface input[type="checkbox"]:indeterminate { border-color: var(--sea); background: var(--sea); }
+.surface input[type="checkbox"]:hover:not(:disabled) { border-color: var(--sea); }
+.surface input[type="checkbox"]:checked::before {
+  content: "";
+  width: 7px;
+  height: 4px;
+  border: solid var(--on-accent);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.surface input[type="checkbox"]:indeterminate::before {
+  content: "";
+  width: 8px;
+  height: 2px;
+  background: var(--on-accent);
+}
+.surface input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+
+.workbench-progress {
+  appearance: none;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 8px;
+  margin-block: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-control-hover);
+}
+.workbench-progress::-webkit-progress-bar { background: var(--ui-control-hover); }
+.workbench-progress::-webkit-progress-value { background: var(--sea); border-radius: 999px; }
+.workbench-progress::-moz-progress-bar { background: var(--sea); border-radius: 999px; }
+.workbench-progress:indeterminate {
+  background: linear-gradient(100deg, var(--ui-control-hover) 24%, var(--sea) 46%, var(--ui-control-hover) 68%) 50% / 240% 100%;
+  animation: workbench-progress-pulse 1.6s ease-in-out infinite alternate;
+}
+.workbench-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+.workbench-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes workbench-progress-pulse { from { background-position: 97%; } to { background-position: 3%; } }
+[data-motion="off"] .workbench-progress, [data-motion="reduced"] .workbench-progress { animation: none; }
+
+.workbench-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  list-style: none;
+  cursor: pointer;
+}
+.workbench-disclosure::-webkit-details-marker { display: none; }
+.workbench-disclosure::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+[open] > .workbench-disclosure::before { transform: rotate(45deg); }
+.workbench-disclosure:hover { color: var(--sea); background: var(--ui-control-hover); }
+
+@media (forced-colors: active) {
+  .surface input[type="checkbox"], .workbench-progress { appearance: auto; }
+  .surface input[type="checkbox"]::before { display: none; }
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

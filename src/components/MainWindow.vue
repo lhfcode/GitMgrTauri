@@ -343,7 +343,7 @@ function paletteOpenProject(p: Project) {
   <Library v-show="section === 'home'" :active="section === 'home'" class="shell-pane"
     @open="paletteOpenProject" @add="addShow = true" @acquire="navigate('acquire')"
     @project-context-menu="openProjectContextMenu" />
-  <Acquisition v-show="section === 'acquire'" class="shell-pane" @busy="acquiring = $event" @open="paletteOpenProject" />
+  <Acquisition v-show="section === 'acquire'" :active="section === 'acquire'" class="shell-pane" @busy="acquiring = $event" @open="paletteOpenProject" />
   <GitCommandReference v-if="section === 'git-commands'" class="shell-pane" />
   <SettingsPage v-if="settingsVisited" v-show="section === 'settings'" :jump="settingsJump" :active="section === 'settings'" />
   <div v-show="section === 'studio'" class="studio shell-pane" :class="{ 'is-resizing': resizingList }">
@@ -454,7 +454,7 @@ function paletteOpenProject(p: Project) {
             <ConflictTab :project="project" />
           </n-tab-pane>
           <n-tab-pane name="history" :tab="t('历史','History')">
-            <HistoryTab :project="project" />
+            <HistoryTab :project="project" :active="section === 'studio' && activeTab === 'history'" />
           </n-tab-pane>
         </n-tabs>
       </template>

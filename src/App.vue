@@ -61,13 +61,7 @@ const overrides = computed<GlobalThemeOverrides>(() => ({
     color: controlFill, colorHover: controlFill, colorDisabled: controlFill,
     colorFocus: controlFill, colorFocusWarning: controlFill, colorFocusError: controlFill,
   },
-  Select: {
-    peers: { InternalSelection: {
-      border: controlBorder,
-      color: controlFill, colorDisabled: controlFill,
-      colorActive: controlFill, colorActiveWarning: controlFill, colorActiveError: controlFill,
-    } },
-  },
+
   Divider: { color: neutralLine },
   DataTable: { borderColor: neutralLine, borderColorModal: neutralLine, borderColorPopover: neutralLine, actionDividerColor: neutralLine },
   Button: {

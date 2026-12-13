@@ -15,6 +15,7 @@ import { NIcon, useMessage } from "naive-ui";
 import { api, type Project } from "../api";
 import { useProjectStore } from "../stores/projects";
 import { useUiText } from "../uiText";
+import WorkbenchGroupField from "./WorkbenchGroupField.vue";
 
 const emit = defineEmits<{ pullProject: [project: Project] }>();
 
@@ -71,17 +72,6 @@ const colorPickPath = ref("");
 const groupEditShow = ref(false);
 const groupEditValue = ref<string | null>(null);
 const groupEditPath = ref("");
-
-/** 已有分组选项：供分组下拉选择（可输入新建） */
-const groupOptions = computed(() => {
-  const set = new Set<string>();
-  for (const p of projectStore.projects) {
-    if (p.group) set.add(p.group);
-  }
-  return Array.from(set)
-    .sort((a, b) => a.localeCompare(b))
-    .map((g) => ({ label: g, value: g }));
-});
 
 const removeConfirmShow = ref(false);
 const removeTarget = ref<Project | null>(null);
@@ -209,14 +199,7 @@ async function doRemove() {
   <!-- 分组编辑 -->
   <n-modal v-model:show="groupEditShow">
     <n-card title="设置分组" style="width: 420px" :bordered="false">
-      <n-select
-        v-model:value="groupEditValue"
-        filterable
-        tag
-        clearable
-        :options="groupOptions"
-        placeholder="选择已有分组，或输入名称新建（留空为默认分组）"
-      />
+      <WorkbenchGroupField v-model="groupEditValue" :disabled="!groupEditShow" />
       <template #footer>
         <n-space justify="end">
           <n-button @click="groupEditShow = false">取消</n-button>
