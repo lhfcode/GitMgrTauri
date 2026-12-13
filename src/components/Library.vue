@@ -145,39 +145,37 @@ const filtered = computed(() => {
 });
 const rows = computed(() => sortCatalogRows(filtered.value, sort.value, collator.value));
 const statusValues = computed(() => Object.values(store.statuses));
+const changedCount = computed(() => statusValues.value.filter(s => !s.error && !s.clean).length);
+const conflictCount = computed(() => statusValues.value.filter(s => s.conflict_count > 0).length);
+const search = ref<HTMLInputElement>();
+const filtersActive = computed(() => Boolean(query.value.trim()) || filter.value !== "all" || groupFilter.value !== null);
+function clearFilters() {
+  query.value = "";
+  filter.value = "all";
+  groupFilter.value = null;
+  search.value?.focus();
+}
 </script>
 
 <template>
-  <main class="surface">
+  <main class="surface" aria-labelledby="catalog-heading">
     <div class="page-inner">
       <header class="page-title">
-        <div>
-          <small>WORKSPACE / 01</small>
-          <h1>{{ t('仓库总览', 'Overview') }}</h1>
-          <p>{{ t('从本地工作副本到远程资源，在一个地方管理。', 'Manage your local working copies and remote resources in one place.') }}</p>
+        <h1 id="catalog-heading">{{ t('仓库总览', 'Overview') }}</h1>
+        <div class="page-actions">
+          <button @click="emit('acquire')">{{ t('↓ 获取 GitHub 资源', '↓ Get GitHub resources') }}</button>
+          <button class="primary" @click="emit('add')">{{ t('＋ 添加 / 扫描', '＋ Add / Scan') }}</button>
         </div>
-        <button class="primary" @click="emit('acquire')">
-          {{ t('↓ 获取 GitHub 资源', '↓ Get GitHub resources') }}
-        </button>
       </header>
-      <div class="metrics">
-        <div>
-          <small>{{ t('已登记仓库', 'Registered repositories') }}</small><strong>{{ store.projects.length }}</strong>
-        </div>
-        <div>
-          <small>{{ t('有本地变更', 'Local changes') }}</small><strong>{{ statusValues.filter(s => !s.error && !s.clean).length }}</strong>
-        </div>
-        <div>
-          <small>{{ t('存在冲突', 'With conflicts') }}</small><strong>{{ statusValues.filter(s => s.conflict_count > 0).length }}</strong>
-        </div>
-      </div>
-      <section class="panel" aria-labelledby="catalog-heading">
-        <div class="section-head">
-          <h2 id="catalog-heading">{{ t('仓库目录', 'Repository library') }}</h2>
-          <button @click="emit('add')">{{ t('＋ 添加 / 扫描', '＋ Add / Scan') }}</button>
-        </div>
+      <section class="panel catalog-panel" :aria-label="t('仓库目录', 'Repository library')">
+        <ul class="catalog-summary" :aria-label="t('仓库统计', 'Repository counts')">
+          <li>{{ t('已登记仓库', 'Registered') }} <strong>{{ store.projects.length }}</strong></li>
+          <li>{{ t('有本地变更', 'Local changes') }} <strong :class="{ 'has-changes': changedCount }">{{ changedCount }}</strong></li>
+          <li>{{ t('存在冲突', 'With conflicts') }} <strong :class="{ 'has-conflicts': conflictCount }">{{ conflictCount }}</strong></li>
+        </ul>
         <div class="catalog-tools">
           <input
+            ref="search"
             v-model="query"
             :placeholder="t('按名称、分组或路径搜索', 'Search by name, group or path')"
             :aria-label="t('搜索仓库', 'Search repositories')"
@@ -200,6 +198,9 @@ const statusValues = computed(() => Object.values(store.statuses));
             />
           </div>
         </div>
+        <p class="catalog-results" role="status">
+          {{ filtersActive ? t(`匹配 ${rows.length} / ${store.projects.length} 个仓库`, `Matching ${rows.length} of ${store.projects.length} repositories`) : "" }}
+        </p>
         <template v-if="rows.length">
           <div v-if="view !== 'details'" class="catalog-sort" role="group" :aria-label="t('仓库排序', 'Sort repositories')">
             <span aria-hidden="true">{{ t('排序', 'Sort by') }}</span>
@@ -267,7 +268,7 @@ const statusValues = computed(() => Object.values(store.statuses));
           </div>
         </template>
         <div v-else class="welcome">
-          <small>REPOSITORY LIBRARY</small>
+          <FolderOpenOutline class="workbench-empty-icon" aria-hidden="true" />
           <h2>{{ store.projects.length ? t('没有匹配的仓库', 'No matching repositories') : t('从第一个仓库开始', 'Start with a repository') }}</h2>
           <p>
             {{ store.projects.length
@@ -277,6 +278,7 @@ const statusValues = computed(() => Object.values(store.statuses));
           <button v-if="!store.projects.length" @click="emit('add')">
             {{ t('选择本地仓库', 'Select local repository') }}
           </button>
+          <button v-else-if="filtersActive" @click="clearFilters">{{ t('清除筛选', 'Clear filters') }}</button>
         </div>
       </section>
     </div>
@@ -284,7 +286,20 @@ const statusValues = computed(() => Object.values(store.statuses));
 </template>
 
 <style scoped>
-.catalog-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.catalog-panel { padding-block-start: 0; }
+.catalog-summary {
+  display: flex; flex-wrap: wrap; gap: 6px 20px;
+  list-style: none; margin: 0 calc(-1 * var(--workbench-panel-pad));
+  padding: 10px var(--workbench-panel-pad); border-bottom: 1px solid var(--edge);
+  color: var(--muted); font-size: calc(12px * var(--ui-font-scale));
+}
+.catalog-summary li { display: inline-flex; align-items: baseline; gap: 7px; }
+.catalog-summary strong { color: var(--ink); font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.catalog-summary strong.has-changes { color: var(--ui-ui-warning); }
+.catalog-summary strong.has-conflicts { color: var(--ui-danger); }
+.catalog-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.catalog-panel .catalog-results { font-size: calc(12px * var(--ui-font-scale)); margin: 0; }
+.catalog-results:not(:empty) { padding-bottom: 8px; }
 .catalog-tools input { flex: 1 1 12rem; }
 .catalog-menu-controls { display: flex; gap: 8px; min-width: 0; max-width: 100%; }
 :deep(#catalog-group-menu-trigger) { flex: 0 1 auto; min-width: 0; }

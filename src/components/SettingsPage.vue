@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
-import { CheckmarkOutline, FlashOutline, FolderOpenOutline, ImageOutline, SettingsOutline } from "@vicons/ionicons5";
+import { CheckmarkOutline, FlashOutline, FolderOpenOutline, ImageOutline } from "@vicons/ionicons5";
 import { api, type AppSettings, type UpdateLogEntry } from "../api";
 import { useSettingsStore } from "../stores/settings";
 import {
@@ -170,11 +170,8 @@ onMounted(() => {
 <template>
   <main ref="viewport" class="surface settings-surface" aria-labelledby="settings-heading">
     <div class="settings-content">
-      <header class="settings-header">
-        <div>
-          <h1 id="settings-heading"><SettingsOutline aria-hidden="true" />{{ t('设置', 'Settings') }}</h1>
-          <p>{{ t('管理 GitMgr 的工作方式与界面偏好。', 'Manage how GitMgr works and looks.') }}</p>
-        </div>
+      <header class="page-title">
+        <h1 id="settings-heading">{{ t('设置', 'Settings') }}</h1>
         <span class="settings-save-state" :class="{ 'has-saved': saved && !saving }" role="status">
           <CheckmarkOutline aria-hidden="true" v-if="saved && !saving" />
           {{ saving ? t('正在保存…', 'Saving…') : saved ? t('已保存到本机', 'Saved locally') : t('更改自动保存', 'Changes save automatically') }}

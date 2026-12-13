@@ -1,9 +1,5 @@
 .settings-surface { container-type: size; }
-.settings-content { max-width: 1000px; margin: 0 auto; padding: 30px clamp(20px,4.5vw,62px) 64px; }
-.settings-header { display: flex; gap: 16px; justify-content: space-between; align-items: start; margin-bottom: 24px; }
-.settings-header h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: calc(29px * var(--ui-font-scale)); letter-spacing: -.025em; }
-.settings-header h1 svg { width: 24px; height: 24px; color: var(--sea); }
-.settings-header p { font-size: calc(13px * var(--ui-font-scale)); }
+.settings-content { max-width: 1000px; margin: 0 auto; padding: var(--workbench-top) var(--workbench-gutter) 48px; }
 .settings-save-state { display: flex; align-items: center; flex: none; gap: 4px; font-size: calc(11px * var(--ui-font-scale)); color: var(--muted); border: 1px solid var(--edge); border-radius: 20px; padding: 4px 9px; white-space: nowrap; }
 .settings-save-state.has-saved { color: var(--sea); }
 .settings-save-state svg { width: 13px; height: 13px; }
@@ -27,13 +23,13 @@
 .setting-control { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-shrink: 0; }
 .setting-wide .setting-control { justify-content: flex-start; }
 .setting-control:empty { display: none; }
-.settings-surface button:not(.workbench-dropdown-trigger) { background: var(--ui-control-muted); border-color: var(--edge); border-radius: 7px; min-height: 33px; font-size: calc(12px * var(--ui-font-scale)); }
+.settings-surface button:not(.workbench-dropdown-trigger, .setting-switch) { background: var(--ui-control-muted); border-color: var(--edge); border-radius: 7px; min-height: 33px; font-size: calc(12px * var(--ui-font-scale)); }
 .setting-select { min-width: 146px; max-width: 100%; }
-.settings-surface button:not(.workbench-dropdown-trigger) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.settings-surface button:not(.workbench-dropdown-trigger, .setting-switch) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .settings-surface button:not(.primary, .setting-switch, .swatch, .workbench-dropdown-trigger):hover:not(:disabled) { background: var(--ui-control-hover); }
 .setting-control input { width: 100%; }
 .setting-control button svg { width: 14px; height: 14px; flex: none; }
-.settings-surface .setting-switch { min-height: 22px; height: 22px; padding: 2px; width: 39px; border-radius: 22px; background: var(--ui-hover-strong); justify-content: flex-start; border: 1px solid var(--ui-line-strong); }
+.settings-surface .setting-switch { display: inline-flex; align-items: center; min-height: 22px; height: 22px; padding: 2px; width: 39px; border-radius: 22px; background: var(--ui-hover-strong); justify-content: flex-start; border: 1px solid var(--ui-line-strong); }
 .settings-surface .setting-switch span { width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transform: translateX(0); transition: transform var(--ui-speed) ease; }
 .settings-surface .setting-switch[aria-checked="true"] { background: var(--sea); border-color: var(--sea); }
 .settings-surface .setting-switch[aria-checked="true"]:hover { background: var(--sea); }
@@ -46,7 +42,7 @@
 .appearance-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 8px; width: 100%; }
 .settings-surface .appearance-preset { display: grid; justify-content: stretch; text-align: start; }
 .appearance-preset[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--sea); color: var(--sea); }
-.appearance-preset small { color: var(--muted); }
+.appearance-preset small { color: var(--muted); font-size: calc(11px * var(--ui-font-scale)); }
 .appearance-range { display: flex; align-items: center; gap: 8px; }
 .appearance-range input[type="range"] {
   appearance: none;
@@ -109,7 +105,6 @@
 .about-hero h3 { font-size: calc(23px * var(--ui-font-scale)); margin: 0; }
 .about-hero .setting-chip { margin-left: auto; }
 @media (max-width: 800px) {
-  .settings-content { padding: 22px 17px 40px; }
   .setting-row { gap: 9px; }
   .setting-select { min-width: 110px; }
 }

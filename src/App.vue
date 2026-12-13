@@ -60,8 +60,8 @@ const overrides = computed<GlobalThemeOverrides>(() => ({
     border: controlBorder, borderDisabled: controlBorder,
     color: controlFill, colorHover: controlFill, colorDisabled: controlFill,
     colorFocus: controlFill, colorFocusWarning: controlFill, colorFocusError: controlFill,
+    placeholderColor: "var(--muted)",
   },
-
   Divider: { color: neutralLine },
   DataTable: { borderColor: neutralLine, borderColorModal: neutralLine, borderColorPopover: neutralLine, actionDividerColor: neutralLine },
   Button: {

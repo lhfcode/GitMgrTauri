@@ -121,24 +121,19 @@ async function runGitHelp(topic: string) {
   <main class="surface git-reference" aria-labelledby="git-reference-title" @keydown.esc="closeFavoriteMenu">
     <div class="page-inner">
       <header class="page-title">
-        <div>
-          <small>GIT REFERENCE</small>
-          <h1 id="git-reference-title">{{ t('Git 命令汇总', 'Git command reference') }}</h1>
-          <p>{{ t('按分类查阅 Git 子命令和常用用法。示例仅供复制，Run 只运行帮助命令。', 'Browse Git subcommands and common usages by category. Examples can be copied; Run only opens Git help.') }}</p>
-        </div>
+        <h1 id="git-reference-title">{{ t('Git 命令汇总', 'Git command reference') }}</h1>
         <span class="reference-version">Git {{ GIT_REFERENCE_VERSION }}</span>
       </header>
 
-      <div class="reference-tabs" role="tablist" :aria-label="t('命令视图', 'Command views')" @keydown="onTabKeydown">
-        <button v-for="item in tabs" :id="`git-command-tab-${item.id}`" :key="item.id" type="button" role="tab"
-          :aria-selected="tab === item.id" :tabindex="tab === item.id ? 0 : -1" aria-controls="git-command-panel"
-          @click="tab = item.id">
-          <Star v-if="item.id === 'favorites'" aria-hidden="true" />
-          {{ item.label }}<span v-if="item.id === 'favorites'" class="reference-tab-count">{{ item.count }}</span>
-        </button>
-      </div>
-
-      <div class="panel reference-tools">
+      <div class="reference-toolbar">
+        <div class="workbench-tabs reference-tabs" role="tablist" :aria-label="t('命令视图', 'Command views')" @keydown="onTabKeydown">
+          <button v-for="item in tabs" :id="`git-command-tab-${item.id}`" :key="item.id" type="button" role="tab"
+            :aria-selected="tab === item.id" :tabindex="tab === item.id ? 0 : -1" aria-controls="git-command-panel"
+            @click="tab = item.id">
+            <Star v-if="item.id === 'favorites'" aria-hidden="true" />
+            {{ item.label }}<span v-if="item.id === 'favorites'" class="reference-tab-count">{{ item.count }}</span>
+          </button>
+        </div>
         <div class="reference-search">
           <SearchOutline class="reference-search-icon" aria-hidden="true" />
           <input ref="searchInput" v-model="query" type="search" :aria-label="t('搜索 Git 命令', 'Search Git commands')"
@@ -147,7 +142,6 @@ async function runGitHelp(topic: string) {
           <button v-if="query" type="button" class="reference-search-clear"
             :aria-label="t('清空搜索','Clear search')" @click="clearSearch"><CloseCircleOutline aria-hidden="true" /></button>
         </div>
-        <button v-if="query" type="button" @click="query = ''">{{ t('清除搜索', 'Clear search') }}</button>
       </div>
       <div id="git-command-panel" role="tabpanel" :aria-labelledby="`git-command-tab-${tab}`" tabindex="0">
         <p class="reference-meta" role="status">
@@ -193,8 +187,9 @@ async function runGitHelp(topic: string) {
                     <code>git help {{ name }}</code>
                     <span>{{ t('完整参数说明', 'Full option reference') }}</span>
                     <div class="reference-actions">
-                      <button type="button" class="reference-run" :title="t('在终端运行帮助命令', 'Run help in a terminal')"
-                        :aria-label="t(`运行 git help ${name}`, `Run git help ${name}`)" @click="runGitHelp(name)">Run</button>
+                      <button type="button" class="reference-run"
+                        :aria-label="t(`运行 git help ${name}`, `Run git help ${name}`)"
+                        :title="t('只打开 Git 帮助，不执行示例命令','Opens Git help without running the example')" @click="runGitHelp(name)">Run</button>
                       <button type="button" :title="t('复制帮助命令', 'Copy help command')"
                         :aria-label="t(`复制 git help ${name}`, `Copy git help ${name}`)" @click="copyCommand(`git help ${name}`)">
                         <CopyOutline aria-hidden="true" />
@@ -227,17 +222,19 @@ async function runGitHelp(topic: string) {
 </template>
 
 <style scoped>
-.git-reference .page-title { flex-wrap: wrap; align-items: flex-start; }
+.git-reference { container-type: inline-size; }
 .reference-version {
   border: 1px solid var(--edge); border-radius: 999px; background: var(--ui-panel);
   padding: 4px 10px; white-space: nowrap; font: 600 calc(12px * var(--ui-font-scale))/1.4 Consolas, monospace; color: var(--muted);
 }
-.reference-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.git-reference .reference-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; }
-.git-reference .reference-tabs button[aria-selected="true"] { background: var(--ui-accent-soft); border-color: var(--sea); color: var(--sea); }
+.reference-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--edge);
+}
+.reference-tabs { border-bottom: 0; }
+.reference-tabs button { white-space: nowrap; }
 .reference-tabs svg { width: 14px; height: 14px; }
 .reference-tab-count { min-width: 1em; text-align: center; color: var(--muted); }
-.reference-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
 .reference-search { position: relative; flex: 1 1 16rem; min-width: 0; }
 .reference-search-icon {
   pointer-events: none; position: absolute; inset-inline-start: 10px; inset-block-start: 50%;
@@ -250,12 +247,13 @@ async function runGitHelp(topic: string) {
   display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--muted);
 }
 .reference-search-clear svg { width: 16px; height: 16px; }
-.git-reference .reference-meta { font-size: calc(12px * var(--ui-font-scale)); margin: 10px 0 12px; }
-.reference-group { padding: 0; margin-bottom: 14px; }
+.git-reference .reference-meta { font-size: calc(12px * var(--ui-font-scale)); margin: 8px 0; }
+.reference-group { padding: 0; border-color: transparent; margin-bottom: 14px; }
 .reference-group header {
-  display: flex; align-items: center; gap: 10px; padding: 12px 15px;
-  border-radius: 9px 9px 0 0; background: var(--ui-panel-muted);
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  border-radius: 7px 7px 0 0; background: var(--ui-card-muted);
 }
+.reference-group h2 { font-size: calc(15px * var(--ui-font-scale)); }
 .reference-group header span { color: var(--muted); font-size: calc(12px * var(--ui-font-scale)); }
 .reference-commands, .reference-usages ul { list-style: none; margin: 0; }
 .reference-commands { padding: 0 14px; }
@@ -270,7 +268,7 @@ async function runGitHelp(topic: string) {
   display: grid; grid-template-columns: minmax(0, min(38%, 13rem)) minmax(0, 1fr) auto;
   align-items: center; gap: 8px 14px; padding: 6px 0;
 }
-.reference-command code { color: var(--sea); font: 600 calc(13px * var(--ui-font-scale))/1.45 Consolas, monospace; overflow-wrap: anywhere; }
+.reference-command code { color: var(--sea); font: 500 calc(13px * var(--ui-font-scale))/1.45 Consolas, monospace; overflow-wrap: anywhere; }
 .reference-command span { color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
 .git-reference .reference-command button { display: grid; place-items: center; padding: 0; width: 30px; height: 30px; }
 .reference-actions { display: flex; gap: 8px; }
@@ -278,7 +276,7 @@ async function runGitHelp(topic: string) {
 .reference-command .reference-run { font-size: calc(11px * var(--ui-font-scale)); }
 .reference-command svg { width: 16px; height: 16px; }
 .git-reference .reference-note { font-size: calc(12px * var(--ui-font-scale)); margin: 16px 0 0; }
-@media (max-width: 740px) {
+@container (max-width: 560px) {
   .reference-command { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
   .reference-command span { grid-row: 2; grid-column: 1; }
   .reference-command > button, .reference-actions { grid-row: 1 / span 2; grid-column: 2; }

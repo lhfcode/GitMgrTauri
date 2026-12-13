@@ -9,6 +9,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import {
   CodeSlashOutline,
   FolderOpenOutline,
+  GitNetworkOutline,
   RefreshOutline,
   TerminalOutline,
   CloudDownloadOutline,
@@ -459,13 +460,13 @@ function paletteOpenProject(p: Project) {
         </n-tabs>
       </template>
 
-      <div v-else class="empty-main">
-        <n-empty :description="t('选择左侧项目，或添加新项目','Select a repository or add one')" style="margin-top: 120px">
-          <template #extra>
-            <n-button type="primary" @click="addShow = true">{{ t('添加项目', 'Add repository') }}</n-button>
-          </template>
-        </n-empty>
-      </div>
+      <section v-else class="empty-main" aria-labelledby="studio-empty-heading">
+        <GitNetworkOutline class="workbench-empty-icon" aria-hidden="true" />
+        <h2 id="studio-empty-heading">{{ projectStore.projects.length ? t('选择一个工作副本', 'Select a working copy') : t('还没有工作副本', 'No working copies yet') }}</h2>
+        <p v-if="projectStore.projects.length">{{ t('在左侧选择仓库，查看它的分支、变更和提交历史。', 'Choose a repository from the list to see its branch, changes, and commit history.') }}</p>
+        <p v-else>{{ t('添加已有的 Git 或 SVN 工作副本，即可在这里管理它。', 'Add an existing Git or SVN working copy to manage it here.') }}</p>
+        <button v-if="!projectStore.projects.length" class="workbench-button primary" @click="addShow = true">{{ t('添加项目', 'Add repository') }}</button>
+      </section>
     </div>
   </div></div></div>
 
@@ -501,7 +502,7 @@ body { font-size: calc(14px * var(--ui-font-scale)); }
   align-items: center;
   gap: 10px;
 }
-.proj-name {
+.proj-title .proj-name {
   font-size: calc(17px * var(--ui-font-scale));
   font-weight: 700;
 }
@@ -572,9 +573,10 @@ body { font-size: calc(14px * var(--ui-font-scale)); }
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
 }
 .empty-main {
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
+  flex: 1; min-height: 0; overflow: auto; text-align: center;
+  padding: clamp(32px, 10vh, 84px) var(--workbench-gutter) 24px;
 }
+.empty-main h2 { margin: 10px 0 6px; font-size: calc(18px * var(--ui-font-scale)); }
+.empty-main p { max-width: 54ch; margin: 0 auto; color: var(--muted); line-height: 1.6; }
+.empty-main button { margin-top: 12px; }
 </style>

@@ -92,7 +92,7 @@ const entries = ref<Entry[]>([]),
   filter = ref(""),
   limit = ref(40),
   logs = ref<string[]>([]),
-  status = ref("等待任务"),
+  status = ref(""),
   bytes = ref(0),
   total = ref<number | null>(null),
   current = ref(""),
@@ -418,16 +418,12 @@ const modes = [
 ] as const;
 </script>
 <template>
-  <main class="surface fetch">
+  <main class="surface fetch" aria-labelledby="downloads-heading">
     <div class="page-inner">
       <header class="page-title">
-        <div>
-          <small>TRANSFER DESK / 02</small>
-          <h1>{{ t('获取中心','Downloads') }}</h1>
-          <p>{{ t('选择资源、安排线路，跟踪每一次传输。','Select a resource, configure a route and track each transfer.') }}</p>
-        </div>
+        <h1 id="downloads-heading">{{ t('获取中心','Downloads') }}</h1>
       </header>
-      <div class="tabs">
+      <div class="workbench-tabs fetch-tabs" role="group" :aria-label="t('获取中心视图','Download views')">
         <button
           v-for="(label, key) in {
             get: t('新建任务','New task'),
@@ -435,7 +431,8 @@ const modes = [
             history: t('任务记录','History'),
           }"
           :key="key"
-          :class="{ chosen: page === key }"
+          type="button"
+          :aria-pressed="page === key"
           @click="page = key"
         >
           {{ label }}
@@ -446,14 +443,14 @@ const modes = [
       </p>
       <div v-if="page === 'get'" class="get-columns">
         <section class="panel">
-          <small class="kicker">SOURCE</small>
-          <h2>{{ t('获取什么资源？','What do you want to get?') }}</h2>
+          <h2>{{ t('资源类型','Resource type') }}</h2>
           <fieldset :disabled="busy || !ready">
-            <div class="pills">
+            <div class="pills" role="group" :aria-label="t('资源类型','Resource type')">
               <button
                 v-for="[key, text, english] in modes"
                 :key="key"
-                :class="{ chosen: type === key }"
+                type="button"
+                :aria-pressed="type === key"
                 @click="type = key"
               >
                 {{ t(text, english) }}
@@ -481,25 +478,25 @@ const modes = [
                     @select="changeCloneMode"
                   />
                 </div>
-                <div class="clone-command-preview">
-                  <div class="clone-command-heading">
-                    <span id="clone-command-label">{{ t('Git 命令预览','Git command preview') }}</span>
-                    <button type="button" :aria-label="t('复制命令预览','Copy command preview')" @click="copyCloneCommands">
-                      {{ t('复制','Copy') }}
-                    </button>
-                  </div>
-                  <output
-                    aria-labelledby="clone-command-label"
-                    :title="t('仅显示主要命令。实际仓库地址按网络线路选择；补历史命令在克隆后的目录中执行。','Shows the main commands. The repository URL depends on the route; fetch runs in the cloned repository.')"
-                  >
-                    <code v-for="command in cloneCommands" :key="command">{{ command }}</code>
-                  </output>
+                <div v-if="usesDepth" class="fetch-number clone-depth-field">
+                  <span>{{ t('提交深度','Commit depth') }}</span>
+                  <WorkbenchNumberField v-model="depth" :min="1" :label="t('提交深度','Commit depth')"
+                    :increase-label="t('增大提交深度','Increase commit depth')" :decrease-label="t('减小提交深度','Decrease commit depth')" />
                 </div>
               </div>
-              <div v-if="usesDepth" class="fetch-number">
-                <span>{{ t('提交深度','Commit depth') }}</span>
-                <WorkbenchNumberField v-model="depth" :min="1" :label="t('提交深度','Commit depth')"
-                  :increase-label="t('增大提交深度','Increase commit depth')" :decrease-label="t('减小提交深度','Decrease commit depth')" />
+              <div class="clone-command-preview">
+                <div class="clone-command-heading">
+                  <span id="clone-command-label">{{ t('Git 命令预览','Git command preview') }}</span>
+                  <button type="button" :aria-label="t('复制命令预览','Copy command preview')" @click="copyCloneCommands">
+                    {{ t('复制','Copy') }}
+                  </button>
+                </div>
+                <output
+                  aria-labelledby="clone-command-label"
+                  :title="t('仅显示主要命令。实际仓库地址按网络线路选择；补历史命令在克隆后的目录中执行。','Shows the main commands. The repository URL depends on the route; fetch runs in the cloned repository.')"
+                >
+                  <code v-for="command in cloneCommands" :key="command">{{ command }}</code>
+                </output>
               </div>
             </template>
             <div v-if="type === 'deepen'" class="fetch-number">
@@ -590,21 +587,19 @@ const modes = [
             }}
           </button>
         </section>
-        <aside>
-          <section class="panel monitor">
-            <small class="kicker">LIVE ACTIVITY</small>
-            <h2>传输状态</h2>
-            <p aria-live="polite">{{ status }}</p>
+        <aside class="panel transfer-sidebar">
+          <section class="monitor">
+            <h2 class="monitor-heading"><span class="transfer-indicator" :class="{ 'is-active': busy }" aria-hidden="true"></span>{{ t('传输状态','Transfer status') }}</h2>
+            <p aria-live="polite">{{ status || t("等待任务", "Waiting for a task") }}</p>
             <progress
               v-if="busy"
               class="workbench-progress"
               :aria-label="t('传输进度','Transfer progress')"
               :value="total ? bytes : undefined"
               :max="total || 1"
-            /><small v-if="bytes"
-              >{{ t('已处理','Transferred') }} {{ formatBytes(bytes)
-              }}{{ total ? " / " + formatBytes(total) : "" }}</small
-            ><button v-if="busy" :disabled="cancelled" @click="cancel">
+            />
+            <small v-if="bytes" class="transfer-size">{{ t('已处理','Transferred') }} {{ formatBytes(bytes) }}{{ total ? " / " + formatBytes(total) : "" }}</small>
+            <button v-if="busy" :disabled="cancelled" @click="cancel">
               {{ t('取消当前任务及队列','Cancel current task and queue') }}</button
             ><button v-if="opened" @click="emit('open', opened)">
               {{ t('进入工作副本 →','Open working copy →') }}
@@ -614,8 +609,7 @@ const modes = [
               <div v-for="(line, i) in logs" :key="i">{{ line }}</div>
             </details>
           </section>
-          <section class="panel route-summary">
-            <small class="kicker">NETWORK</small>
+          <section class="route-summary">
             <h2>
               {{
                 network.mirrors.length
@@ -627,14 +621,13 @@ const modes = [
             </h2>
             <p>
               {{ proxy ? t("使用显式代理","Explicit proxy") : t("沿用命令行代理环境","Inherit proxy environment") }} ·
-              {{ t(network.mirrors.length + ' 个镜像', 'Mirrors: ' + network.mirrors.length) }}
+              <span class="route-mirror-count">{{ t(network.mirrors.length + ' 个镜像', 'Mirrors: ' + network.mirrors.length) }}</span>
             </p>
             <button @click="page = 'network'">{{ t('配置与检测 →','Configure and test →') }}</button>
           </section>
         </aside>
       </div>
       <section v-else-if="page === 'network'" class="panel network">
-        <small class="kicker">NETWORK POLICY</small>
         <h2>{{ t('下载线路','Download routes') }}</h2>
         <fieldset :disabled="busy || !ready">
           <label
@@ -720,49 +713,33 @@ const modes = [
   </main>
 </template>
 <style scoped>
-.tabs,
+.fetch { container-type: inline-size; }
+.fetch-tabs { margin-bottom: 14px; }
 .pills,
-.inline {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.tabs {
-  border-bottom: 1px solid var(--edge);
-  margin-bottom: 18px;
-}
-.tabs button {
-  border: 0;
-  background: none;
-  border-radius: 0;
-  padding: 10px 18px;
-}
-.tabs .chosen {
-  box-shadow: inset 0 -3px var(--sea);
-  color: var(--sea);
-  font-weight: 700;
-}
-.pills {
-  margin: 14px 0;
-}
-.pills .chosen {
+.inline { display: flex; gap: 6px; flex-wrap: wrap; }
+.pills button { padding: 6px 10px; }
+.pills button[aria-pressed="true"] {
   background: var(--ui-accent-soft);
   color: var(--sea);
-  border-color: var(--ui-line-strong);
+  border-color: var(--sea);
+  font-weight: 600;
 }
 .get-columns {
   display: grid;
-  grid-template-columns: minmax(330px, 1.6fr) minmax(224px, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(218px, 29%);
+  gap: 14px;
   align-items: start;
 }
-.get-columns aside {
-  min-width: 0;
-  display: grid;
-  gap: 14px;
-}
-.fetch h2 {
-  margin: 5px 0 11px;
+.transfer-sidebar { min-width: 0; }
+.route-summary { border-top: 1px solid var(--edge); margin-top: 14px; padding-top: 14px; }
+.route-mirror-count { white-space: nowrap; }
+.fetch h2 { margin: 0 0 10px; }
+.monitor-heading { display: flex; align-items: baseline; gap: 8px; }
+.transfer-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.transfer-indicator.is-active { background: var(--sea); }
+.transfer-size { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+@container (max-width: 665px) {
+  .get-columns { grid-template-columns: minmax(0, 1fr); }
 }
 .fetch fieldset {
   border: none;
@@ -773,8 +750,8 @@ const modes = [
 .fetch label,
 .fetch-number {
   display: grid;
-  gap: 6px;
-  margin: 13px 0;
+  gap: 5px;
+  margin: 10px 0;
   font-size: calc(13px * var(--ui-font-scale));
   font-weight: 600;
 }
@@ -784,12 +761,14 @@ const modes = [
   display: flex;
   flex-wrap: wrap;
   align-items: start;
-  gap: 8px 14px;
-  margin: 13px 0;
+  gap: 9px 12px;
+  margin: 10px 0;
 }
+.clone-mode-field { flex: 1 1 235px; max-width: 30rem; }
+.fetch .clone-depth-field { flex: 0 1 125px; min-width: 0; margin: 0; }
+.clone-depth-field :deep(.workbench-number) { min-height: 36px; }
 .clone-mode-field,
 .clone-command-preview {
-  flex: 1 1 200px;
   min-width: 0;
   margin: 0;
   display: grid;
@@ -828,7 +807,7 @@ const modes = [
 }
 .fetch .hint {
   font-size: calc(12px * var(--ui-font-scale));
-  margin: 15px 0;
+  margin: 10px 0;
 }
 .fetch .check,
 .asset-list label {

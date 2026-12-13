@@ -112,7 +112,7 @@ function handleMenuBlur(event: FocusEvent) {
         <SearchOutline aria-hidden="true" /><span class="nav-text">{{ t('命令面板', 'Command palette') }}</span><kbd v-if="shortcut">{{ shortcut }}</kbd>
       </button>
       <div class="app-nav-footer-row">
-        <NPopover id="settings-menu-popover" :class="{ 'above-footer-row': !compact }" raw trigger="hover" placement="right-end" :show-arrow="false"
+        <NPopover id="settings-menu-popover" raw trigger="hover" :placement="compact ? 'right-end' : 'top-start'" :show-arrow="false"
           :delay="90" :duration="220" :animated="false" :show="menuOpen" @update:show="setMenuOpen" @clickoutside="menuOpen = false">
           <template #trigger>
             <button ref="settingsTrigger" type="button" class="nav-link nav-settings" :class="{ 'nav-active': section === 'settings' }"
