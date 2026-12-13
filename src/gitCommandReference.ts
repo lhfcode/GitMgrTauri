@@ -267,7 +267,7 @@ const usageByCommand: Readonly<Partial<Record<string, readonly CommandUsage[]>>>
 const noUsages: readonly CommandUsage[] = [];
 const searchTokens = (text: string) => text.toLowerCase().split(/[\s=]+/).filter(Boolean);
 
-export function filterGitCommands(query: string, category = "") {
+export function filterGitCommands(query: string, category = "", favorites?: ReadonlySet<string>) {
   const normalized = query.trim().toLowerCase();
   const invocation = /^git[\s-]+(\S+)(?:\s+(.+))?$/.exec(normalized);
   const terms = searchTokens(invocation ? invocation[2] ?? "" : normalized);
@@ -278,6 +278,7 @@ export function filterGitCommands(query: string, category = "") {
   return GIT_COMMAND_GROUPS.flatMap((group: CommandGroup) => {
     if (category && group.id !== category) return [];
     const commands = group.commands.flatMap(([name, zh, en]) => {
+      if (favorites && !favorites.has(name)) return [];
       if (invocation && !name.startsWith(invocation[1])) return [];
       const baseMatches = invocation ? terms.length === 0 : matches(`${gitCommandName(name)} git-${name} ${zh} ${en}`);
       const available = usageByCommand[name] ?? noUsages;

@@ -18,6 +18,7 @@ pub struct UiPreferences {
     pub shortcuts: Shortcuts,
     pub motion: Motion,
     pub library_view: LibraryView,
+    pub git_command_favorites: Vec<String>,
     pub project_list_width: u16,
 }
 
@@ -32,6 +33,7 @@ impl Default for UiPreferences {
             shortcuts: Shortcuts::default(),
             motion: Motion::default(),
             library_view: LibraryView::default(),
+            git_command_favorites: Vec::new(),
             project_list_width: 288,
         }
     }
@@ -242,6 +244,7 @@ mod tests {
         assert_eq!(s.ui.appearance.theme, Theme::System);
         assert_eq!(s.ui.language, Language::Zh);
         assert_eq!(s.ui.library_view, LibraryView::List);
+        assert!(s.ui.git_command_favorites.is_empty());
     }
 
     #[test]
@@ -323,6 +326,15 @@ mod tests {
             serde_json::from_str(r#"{"libraryView":"future-view","language":"en"}"#).unwrap();
         assert_eq!(prefs.library_view, LibraryView::List);
         assert_eq!(prefs.language, Language::En);
+    }
+
+    #[test]
+    fn git_command_favorites_round_trip_through_preferences() {
+        let input = serde_json::json!({"gitCommandFavorites": ["fetch", "rev-parse"]});
+        let prefs: UiPreferences = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(prefs.git_command_favorites, ["fetch", "rev-parse"]);
+        let saved = serde_json::to_value(prefs).unwrap();
+        assert_eq!(saved["gitCommandFavorites"], input["gitCommandFavorites"]);
     }
 
     #[test]

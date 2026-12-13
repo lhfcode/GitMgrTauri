@@ -38,6 +38,7 @@ export function isLibraryView(value: unknown): value is LibraryView {
 
 export type UiPreferences = {
   libraryView: LibraryView;
+  gitCommandFavorites: string[];
   projectListWidth: number;
   language: "zh" | "en" | "system";
   startupPage: StartupPage;
@@ -102,6 +103,9 @@ export function normalizeUi(ui?: Partial<UiPreferences>): UiPreferences {
     language: "zh", startupPage: "home", startHidden: false, closeToTray: "tray",
     motion: "system", ...ui,
     libraryView: isLibraryView(ui?.libraryView) ? ui.libraryView : DEFAULT_LIBRARY_VIEW,
+    gitCommandFavorites: Array.isArray(ui?.gitCommandFavorites)
+      ? [...new Set(ui.gitCommandFavorites.filter(name => typeof name === "string" && name.length > 0))]
+      : [],
     projectListWidth: normalizePaneWidth(ui?.projectListWidth, PROJECT_LIST_WIDTH),
     appearance: { ...DEFAULT_APPEARANCE, ...ui?.appearance },
     shortcuts: { ...DEFAULT_SHORTCUTS, ...ui?.shortcuts },

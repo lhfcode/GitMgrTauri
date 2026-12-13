@@ -129,3 +129,10 @@ test('appearance presets are valid and do not alter theme, font family or interf
     assert.ok(!isAppearancePreset({ ...look, borderColor: '#c0d6ee' }, preset.values));
   }
 });
+
+test('favorite commands default to an independent array and keep unique saved names', () => {
+  const current = normalizeUi({ gitCommandFavorites: ['fetch', 'status', 'fetch', '', null] });
+  assert.deepEqual(Array.from(current.gitCommandFavorites), ['fetch', 'status']);
+  current.gitCommandFavorites.push('pull');
+  assert.equal(normalizeUi().gitCommandFavorites.length, 0);
+});

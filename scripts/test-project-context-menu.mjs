@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import ts from 'typescript';
 import * as Vue from 'vue';
 import { compileScript, parse } from 'vue/compiler-sfc';
+import { flat, node, renderer, stub } from './vue-test-renderer.mjs';
 
 const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 function load(source, dependencies = {}) {
@@ -18,29 +19,6 @@ function load(source, dependencies = {}) {
   return exports;
 }
 
-const node = (type, text = '') => ({ type, text, children: [], props: {}, parent: null });
-function remove(el) {
-  if (el.parent) el.parent.children.splice(el.parent.children.indexOf(el), 1);
-  el.parent = null;
-}
-const renderer = Vue.createRenderer({
-  createElement: type => node(type), createText: text => node('text', text), createComment: () => node('comment'),
-  patchProp: (el, key, _, value) => { el.props[key] = value; },
-  setText: (el, text) => { el.text = text; },
-  setElementText: (el, text) => { el.text = text; el.children = []; },
-  parentNode: el => el.parent,
-  nextSibling: el => el.parent?.children[el.parent.children.indexOf(el) + 1],
-  remove,
-  insert(el, parent, before) {
-    remove(el);
-    parent.children.splice(before ? parent.children.indexOf(before) : parent.children.length, 0, el);
-    el.parent = parent;
-  },
-});
-const stub = name => ({ inheritAttrs: false, setup: (_, { attrs, slots }) => () =>
-  Vue.h(name, attrs, Object.values(slots).flatMap(slot => slot())),
-});
-const flat = el => [el, ...el.children.flatMap(flat)];
 const preferences = load(read('preferences.ts'));
 
 test('each overview layout and working copy row opens the shared menu for the clicked repository', async t => {
