@@ -6,11 +6,13 @@ import { NaiveUiResolver } from "unplugin-vue-components/resolvers";
 import process from "node:process";
 import tauriConfig from "./src-tauri/tauri.conf.json" with { type: "json" };
 const host = process.env.TAURI_DEV_HOST;
+const devPort = Number(new URL(tauriConfig.build.devUrl).port);
+const hmrPort = host ? devPort + 1 : devPort;
 // devUrl is served by Vite, not Tauri's embedded-asset protocol. Use the same
 // baseline on HTTP responses; only the dev server may connect to the HMR socket.
 const hmrHost = new URL(`http://${host || "localhost"}`).hostname;
 const devCsp = Object.entries(tauriConfig.app.security.csp).map(([name, sources]) =>
-  name === "connect-src" ? `${name} ${sources} ws://${hmrHost}:${host ? 1421 : 1420}` : `${name} ${sources}`,
+  name === "connect-src" ? `${name} ${sources} ws://${hmrHost}:${hmrPort}` : `${name} ${sources}`,
 ).join("; ");
 
 // https://vite.dev/config/
@@ -26,7 +28,7 @@ export default defineConfig(() => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
+    port: devPort,
     headers: { "Content-Security-Policy": devCsp },
     strictPort: true,
     host: host || false,
@@ -34,7 +36,7 @@ export default defineConfig(() => ({
       ? {
           protocol: "ws",
           host,
-          port: 1421,
+          port: hmrPort,
         }
       : undefined,
     watch: {

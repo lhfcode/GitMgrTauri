@@ -52,7 +52,7 @@ pnpm package       # 构建可执行文件及 NSIS 安装包
 node scripts/smoke-wallpaper-windows.mjs # 打包后在隔离 WebView2 中回归仓库排序、设置导航、侧栏和背景图片
 ```
 
-桌面开发只需启动一次，不用另开 `pnpm dev`。若提示 `localhost:1420` 被占用，先检查系统托盘或原开发终端；需要重启时，在原终端按 `Ctrl+C` 后再启动。启动检查不会自动关闭现有进程。
+桌面开发只需启动一次，不用另开 `pnpm dev`。若提示 `localhost:1430` 被占用，先检查系统托盘或原开发终端；需要重启时，在原终端按 `Ctrl+C` 后再启动。启动检查不会自动关闭现有进程。
 
 Git 集成测试使用 `PATH` 上的 `git` 自动创建临时仓库，不需要准备测试目录。安装 `svn` 和 `svnadmin` 后，可以单独运行离线 SVN 集成测试：
 
