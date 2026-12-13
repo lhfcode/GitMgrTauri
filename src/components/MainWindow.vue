@@ -23,6 +23,7 @@ import Acquisition from "./Acquisition.vue";
 import GitCommandReference from "./GitCommandReference.vue";
 import "../workbench.css";
 import ProjectSidebar from "./ProjectSidebar.vue";
+import ProjectContextMenu from "./ProjectContextMenu.vue";
 import StatusBadge from "./StatusBadge.vue";
 import ScanDialog from "./ScanDialog.vue";
 import SettingsPage from "./SettingsPage.vue";
@@ -38,6 +39,13 @@ import ConflictTab from "./tabs/ConflictTab.vue";
 import HistoryTab from "./tabs/HistoryTab.vue";
 
 const section = ref<Section>("home");
+const projectContextMenu = ref<InstanceType<typeof ProjectContextMenu> | null>(null);
+watch(section, () => projectContextMenu.value?.close());
+
+function openProjectContextMenu(event: MouseEvent, project: Project) {
+  projectContextMenu.value?.open(event, project);
+}
+
 const settingsJump = ref<{ category?: SettingsCategory }>({});
 const settingsVisited = ref(false);
 const { t } = useUiText();
@@ -332,7 +340,9 @@ function paletteOpenProject(p: Project) {
       :busy="acquiring" :shortcut="paletteHint(settingsStore.settings.ui.shortcuts)"
       @navigate="navigate" @category="openSettings" @toggle="toggleSidebar" @palette="paletteShow = true" />
     <div class="shell-body" :style="settingsStore.wallpaper ? { '--wallpaper': 'url(' + settingsStore.wallpaper + ')' } : undefined">
-  <Library v-show="section === 'home'" :active="section === 'home'" class="shell-pane" @open="paletteOpenProject" @add="addShow = true" @acquire="navigate('acquire')" />
+  <Library v-show="section === 'home'" :active="section === 'home'" class="shell-pane"
+    @open="paletteOpenProject" @add="addShow = true" @acquire="navigate('acquire')"
+    @project-context-menu="openProjectContextMenu" />
   <Acquisition v-show="section === 'acquire'" class="shell-pane" @busy="acquiring = $event" @open="paletteOpenProject" />
   <GitCommandReference v-if="section === 'git-commands'" class="shell-pane" />
   <SettingsPage v-if="settingsVisited" v-show="section === 'settings'" :jump="settingsJump" :active="section === 'settings'" />
@@ -344,7 +354,7 @@ function paletteOpenProject(p: Project) {
         @open-add="addShow = true"
         @open-palette="paletteShow = true"
         @batch-update="startBatchUpdate"
-        @pull-project="onPullOne"
+        @project-context-menu="openProjectContextMenu"
       />
     </aside>
     <div class="studio-resizer" role="separator" aria-orientation="vertical" aria-controls="studio-project-list" tabindex="0"
@@ -465,6 +475,7 @@ function paletteOpenProject(p: Project) {
   </div>
 
   <template v-if="configReady">
+  <ProjectContextMenu ref="projectContextMenu" @pull-project="onPullOne" />
   <ScanDialog v-model:show="addShow" />
   <BatchUpdateDialog v-model:show="batchShow" :projects="batchTargets" />
   <CommandPalette

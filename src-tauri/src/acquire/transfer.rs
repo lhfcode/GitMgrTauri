@@ -36,6 +36,17 @@ pub(super) fn git(n: &Network, mirror: bool) -> Command {
     }
     c
 }
+pub(super) fn clone_command(n: &Network, mirror: bool, depth: u32, single_branch: bool) -> Command {
+    let mut c = git(n, mirror);
+    c.arg("clone");
+    if depth > 0 {
+        c.args(["--depth", &depth.to_string()]);
+    }
+    if single_branch {
+        c.arg("--single-branch");
+    }
+    c
+}
 fn receipt(p: &Path, msg: &str) -> Receipt {
     Receipt {
         path: p.to_string_lossy().into_owned(),
@@ -50,6 +61,7 @@ pub(super) async fn clone_repo(
     repo: &str,
     depth: u32,
     complete: bool,
+    single_branch: bool,
 ) -> R<Receipt> {
     let repo = slug(repo)?;
     let dest = dir.join(repo.split('/').next_back().unwrap());
@@ -65,12 +77,7 @@ pub(super) async fn clone_repo(
             .tempdir_in(dir)
             .map_err(io)?;
         let stage = temp.path().join("repo");
-        let mut c = git(n, line != "官方");
-        if depth > 0 {
-            c.args(["clone", "--depth", &depth.to_string()]);
-        } else {
-            c.arg("clone");
-        }
+        let mut c = clone_command(n, line != "官方", depth, single_branch);
         c.args(["--", &url]).arg(&stage);
         match j.exec(c, 7200, &format!("克隆 · {line}"), None).await {
             Ok(_) => {

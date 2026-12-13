@@ -51,6 +51,7 @@ declare module 'vue' {
     NTabs: typeof import('naive-ui')['NTabs']
     NTag: typeof import('naive-ui')['NTag']
     OverviewTab: typeof import('./components/tabs/OverviewTab.vue')['default']
+    ProjectContextMenu: typeof import('./components/ProjectContextMenu.vue')['default']
     ProjectSidebar: typeof import('./components/ProjectSidebar.vue')['default']
     ScanDialog: typeof import('./components/ScanDialog.vue')['default']
     SettingRange: typeof import('./components/SettingRange.vue')['default']

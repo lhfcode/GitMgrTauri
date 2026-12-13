@@ -198,6 +198,87 @@ async fn live_release_smoke() {
     .await
     .unwrap();
 }
+#[test]
+fn clone_requests_accept_old_history_and_round_trip_single_branch() {
+    for (flag, expected) in [(None, false), (Some(true), true)] {
+        let mut data = serde_json::json!({
+            "kind": "clone", "repo": "alice/repo", "depth": 0, "complete": false
+        });
+        if let Some(flag) = flag {
+            data["singleBranch"] = flag.into();
+        }
+        let request: Request = serde_json::from_value(data).unwrap();
+        assert!(
+            matches!(&request, Request::Clone { single_branch, .. } if *single_branch == expected)
+        );
+        assert_eq!(serde_json::to_value(request).unwrap()["singleBranch"], expected);
+    }
+}
+#[tokio::test]
+async fn clone_modes_respect_branch_scope_and_depth() {
+    async fn run(c: &mut Command) -> String {
+        let out = c.output().await.unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    fs::create_dir(&source).unwrap();
+    let n = Network::default();
+    let git = || transfer::git(&n, true);
+    run(git().current_dir(&source).args(["init", "-b", "trunk"])).await;
+    for message in ["first", "second"] {
+        run(git().current_dir(&source).args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-m",
+            message,
+        ]))
+        .await;
+    }
+    run(git().current_dir(&source).args(["branch", "side"])).await;
+    let url = url::Url::from_directory_path(&source).unwrap();
+
+    let default_refspec = "+refs/heads/trunk:refs/remotes/origin/trunk";
+    let all_refspec = "+refs/heads/*:refs/remotes/origin/*";
+    for (name, depth, single_branch, is_shallow, count, refspec) in [
+        ("full-default", 0, true, "false", "2", default_refspec),
+        ("full-all", 0, false, "false", "2", all_refspec),
+        ("shallow", 1, false, "true", "1", default_refspec),
+    ] {
+        let dest = tmp.path().join(name);
+        run(transfer::clone_command(&n, true, depth, single_branch)
+            .env("GIT_ALLOW_PROTOCOL", "file")
+            .args(["--", url.as_str()])
+            .arg(&dest))
+        .await;
+        let cloned_git = || {
+            let mut c = git();
+            c.current_dir(&dest);
+            c
+        };
+        assert_eq!(
+            run(cloned_git().args(["rev-parse", "--is-shallow-repository"])).await,
+            is_shallow
+        );
+        assert_eq!(run(cloned_git().args(["rev-list", "--count", "HEAD"])).await, count);
+        assert_eq!(
+            run(cloned_git().args(["config", "--get-all", "remote.origin.fetch"])).await,
+            refspec
+        );
+        let side = run(cloned_git().args(["branch", "-r", "--list", "origin/side"])).await;
+        assert_eq!(!side.is_empty(), name == "full-all");
+    }
+}
 #[tokio::test]
 #[ignore = "live GitHub clone and deepen"]
 async fn live_clone_smoke() {
@@ -205,7 +286,7 @@ async fn live_clone_smoke() {
     let j = job(&jobs);
     let d = tempfile::tempdir().unwrap();
     let n = Network::default();
-    let r = transfer::clone_repo(&j, &n, d.path(), "octocat/Hello-World", 1, true)
+    let r = transfer::clone_repo(&j, &n, d.path(), "octocat/Hello-World", 1, true, false)
         .await
         .unwrap();
     assert_eq!(

@@ -5,8 +5,15 @@ export type Network = {
   mirrorFirst: boolean;
   gitSsh: boolean;
 };
+export type CloneTask = {
+  kind: "clone";
+  repo: string;
+  depth: number;
+  complete: boolean;
+  singleBranch?: boolean;
+};
 export type Task =
-  | { kind: "clone"; repo: string; depth: number; complete: boolean }
+  | CloneTask
   | { kind: "deepen"; repo: string; depth: number }
   | {
       kind: "file";
@@ -33,6 +40,20 @@ export type Entry = {
   directory: string;
   request: Task | null;
 };
+export function cloneCommandPreview({ depth, singleBranch, complete }: CloneTask) {
+  const clone = ["git", "clone"];
+  if (depth !== 0) {
+    clone.push(
+      "--depth",
+      Number.isInteger(depth) && depth > 0 ? String(depth) : "<depth>",
+    );
+  }
+  if (singleBranch) clone.push("--single-branch");
+  clone.push("--", "<repo-url>");
+  const commands = [clone.join(" ")];
+  if (complete && depth !== 0) commands.push("git fetch --unshallow -- <repo-url>");
+  return commands;
+}
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1048576) return `${(n / 1024).toFixed(1)} KiB`;

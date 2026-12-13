@@ -8,8 +8,10 @@ import { useMessage, useDialog } from "naive-ui";
 import type { Project } from "../api";
 import { useProjectStore, projectPathKey } from "../stores/projects";
 import {
+  cloneCommandPreview,
   formatBytes,
   suggestedName,
+  type CloneTask,
   type Network,
   type Task,
   type Asset,
@@ -27,13 +29,24 @@ const page = ref<"get" | "network" | "history">("get"),
 const repo = ref(""),
   dir = ref(""),
   tag = ref("latest"),
-  mode = ref("shallow"),
+  mode = ref<"shallow" | "fullDefault" | "full" | "complete">("shallow"),
   depth = ref(1),
   deepenBy = ref(0),
   url = ref(""),
   file = ref(""),
   hash = ref(""),
   parallel = ref(true);
+const usesDepth = computed(
+  () => mode.value === "shallow" || mode.value === "complete",
+);
+const cloneTask = computed<CloneTask>(() => ({
+  kind: "clone",
+  repo: repo.value.trim(),
+  depth: usesDepth.value ? depth.value : 0,
+  complete: mode.value === "complete",
+  singleBranch: mode.value === "fullDefault",
+}));
+const cloneCommands = computed(() => cloneCommandPreview(cloneTask.value));
 const ssh = ref(false), compat = ref(false),
   proxy = ref(""),
   mirrors = ref(""),
@@ -307,17 +320,17 @@ async function run(tasks: Task[], directory = dir.value) {
     else msg.info(status.value);
   });
 }
+async function copyCloneCommands() {
+  try {
+    await navigator.clipboard.writeText(cloneCommands.value.join("\n"));
+    msg.success(t("已复制命令预览。", "Command preview copied."));
+  } catch {
+    msg.error(t("无法访问剪贴板，请手动选中命令复制。", "Cannot access the clipboard. Select the command text and copy it manually."));
+  }
+}
 function start() {
   let items: Task[];
-  if (type.value === "clone")
-    items = [
-      {
-        kind: "clone",
-        repo: repo.value.trim(),
-        depth: mode.value === "full" ? 0 : depth.value,
-        complete: mode.value === "complete",
-      },
-    ];
+  if (type.value === "clone") items = [cloneTask.value];
   else if (type.value === "deepen")
     items = [
       { kind: "deepen", repo: repo.value.trim(), depth: deepenBy.value },
@@ -432,20 +445,37 @@ const modes = [
                 :placeholder="t('owner/repo 或 https://github.com/owner/repo','owner/repo or https://github.com/owner/repo')"
                 spellcheck="false"
             /></label>
-            <template v-if="type === 'clone'"
-              ><label
-                >{{ t('克隆方式','Clone mode') }}<select v-model="mode">
-                  <option value="shallow">{{ t('浅克隆 · 只取近期提交','Shallow clone · recent commits') }}</option>
-                  <option value="full">{{ t('完整克隆 · 获取全部历史','Full clone · all history') }}</option>
-                  <option value="complete">{{ t('先浅克隆，再补全历史','Shallow clone, then fetch history') }}</option>
-                </select></label
-              ><label v-if="mode !== 'full'"
-                >{{ t('提交深度','Commit depth') }}<input
-                  v-model.number="depth"
-                  type="number"
-                  min="1"
-                  step="1" /></label
-            ></template>
+            <template v-if="type === 'clone'">
+              <div class="clone-mode-row">
+                <label>
+                  {{ t('克隆方式','Clone mode') }}
+                  <select v-model="mode">
+                    <option value="shallow">{{ t('浅克隆 · 只取近期提交','Shallow clone · recent commits') }}</option>
+                    <option value="complete">{{ t('先浅克隆，再补全历史','Shallow clone, then fetch history') }}</option>
+                    <option value="fullDefault">{{ t('完整克隆 · 仅默认分支','Full clone · default branch only') }}</option>
+                    <option value="full">{{ t('完整克隆 · 所有分支','Full clone · all branches') }}</option>
+                  </select>
+                </label>
+                <div class="clone-command-preview">
+                  <div class="clone-command-heading">
+                    <span id="clone-command-label">{{ t('Git 命令预览','Git command preview') }}</span>
+                    <button type="button" :aria-label="t('复制命令预览','Copy command preview')" @click="copyCloneCommands">
+                      {{ t('复制','Copy') }}
+                    </button>
+                  </div>
+                  <output
+                    aria-labelledby="clone-command-label"
+                    :title="t('仅显示主要命令。实际仓库地址按网络线路选择；补历史命令在克隆后的目录中执行。','Shows the main commands. The repository URL depends on the route; fetch runs in the cloned repository.')"
+                  >
+                    <code v-for="command in cloneCommands" :key="command">{{ command }}</code>
+                  </output>
+                </div>
+              </div>
+              <label v-if="usesDepth">
+                {{ t('提交深度','Commit depth') }}
+                <input v-model.number="depth" type="number" min="1" step="1" />
+              </label>
+            </template>
             <label v-if="type === 'deepen'"
               >{{ t('追加提交数（0 表示补全）','Additional commits (0 for all)') }}<input
                 v-model.number="deepenBy"
@@ -719,6 +749,51 @@ const modes = [
   margin: 13px 0;
   font-size: calc(13px * var(--ui-font-scale));
   font-weight: 600;
+}
+.clone-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px 14px;
+  margin: 13px 0;
+}
+.fetch .clone-mode-row label,
+.clone-command-preview {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+.clone-mode-row select {
+  min-width: 0;
+}
+.clone-command-preview {
+  display: grid;
+  gap: 6px;
+  font-size: calc(13px * var(--ui-font-scale));
+  font-weight: 600;
+}
+.clone-command-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+}
+.clone-command-heading button {
+  padding: 2px 8px;
+  font-size: calc(12px * var(--ui-font-scale));
+}
+.clone-command-preview output {
+  display: grid;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--ui-panel-muted);
+  font-size: calc(12px * var(--ui-font-scale));
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 .inline {
   flex-wrap: nowrap;

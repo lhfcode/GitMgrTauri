@@ -20,6 +20,9 @@ use mark_receipts::Receipt;
 mod tool_cache;
 use tool_cache::ToolCache;
 
+#[path = "git_tools.rs"]
+mod git_tools;
+
 static SVN_TOOL: std::sync::LazyLock<ToolCache> = std::sync::LazyLock::new(ToolCache::default);
 static VSCODE_TOOL: std::sync::LazyLock<ToolCache> = std::sync::LazyLock::new(ToolCache::default);
 
@@ -704,12 +707,15 @@ pub async fn open_in(
     store: State<'_, Store>,
     path: String, target: String, file: Option<String>, line: Option<u32>,
     settings: State<'_, SettingsMutex>) -> Result<(), String> {
-    ensure_known_project(&store, &path)?;
+    let vcs = store.registered_vcs(&path)?;
     if target != "vscode" && (file.is_some() || line.is_some()) {
         return Err("文件定位仅支持 VS Code".into());
     }
     match target.as_str() {
         "explorer" => proc::spawn_detached("explorer.exe", &[&path], None),
+        "gitGui" if vcs == "git" => git_tools::open(git_tools::Tool::Gui, &path),
+        "gitGui" => Err("Git GUI 仅支持 Git 工作副本".into()),
+        "gitBash" => git_tools::open(git_tools::Tool::Bash, &path),
         "vscode" => {
             let args = vscode_args(&path, file.as_deref(), line)?;
             let configured = settings.lock().map_err(|_| "无法读取设置状态")?.vscode_path.clone();

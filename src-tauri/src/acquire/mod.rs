@@ -221,6 +221,8 @@ pub enum Request {
         repo: String,
         depth: u32,
         complete: bool,
+        #[serde(default, rename = "singleBranch")]
+        single_branch: bool,
     },
     Deepen {
         repo: String,
@@ -263,7 +265,8 @@ pub async fn acquire(
             repo,
             depth,
             complete,
-        } => transfer::clone_repo(&j, &network, &dir, &repo, depth, complete).await,
+            single_branch,
+        } => transfer::clone_repo(&j, &network, &dir, &repo, depth, complete, single_branch).await,
         Request::Deepen { repo, depth } => transfer::deepen(&j, &network, &dir, &repo, depth).await,
         Request::File {
             name,

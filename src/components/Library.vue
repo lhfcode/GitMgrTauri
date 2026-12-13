@@ -14,7 +14,12 @@ import { useUiText } from "../uiText";
 
 const { t, english } = useUiText();
 const props = defineProps<{ active: boolean }>();
-const emit = defineEmits<{ open: [project: Project]; add: []; acquire: [] }>();
+const emit = defineEmits<{
+  open: [project: Project];
+  add: [];
+  acquire: [];
+  projectContextMenu: [event: MouseEvent, project: Project];
+}>();
 const store = useProjectStore();
 const settings = useSettingsStore();
 const message = useMessage();
@@ -192,7 +197,11 @@ const statusValues = computed(() => Object.values(store.statuses));
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in rows" :key="row.project.path">
+                <tr
+                  v-for="row in rows"
+                  :key="row.project.path"
+                  @contextmenu.prevent="emit('projectContextMenu', $event, row.project)"
+                >
                   <td>
                     <button class="repo-details-link" :title="row.name" @click="emit('open', row.project)">
                       <component :is="row.project.vcs === 'git' ? GitNetworkOutline : FolderOpenOutline" aria-hidden="true" />
@@ -215,6 +224,7 @@ const statusValues = computed(() => Object.values(store.statuses));
               :title="`${row.name}\n${row.project.path}\n${row.vcs} · ${row.status}`"
               :aria-label="`${row.name} · ${row.vcs} · ${row.status} · ${row.project.path}`"
               @click="emit('open', row.project)"
+              @contextmenu.prevent="emit('projectContextMenu', $event, row.project)"
             >
               <span class="repo-icon" aria-hidden="true">
                 <component :is="row.project.vcs === 'git' ? GitNetworkOutline : FolderOpenOutline" />
