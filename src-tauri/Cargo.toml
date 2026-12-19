@@ -46,3 +46,8 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# 开发构建只保留行号表：保留 panic 栈回溯的文件/行号，去掉完整变量调试信息，
+# 大幅压缩 gitmgr_lib 的 .lib/.pdb 与 incremental 缓存体积（release 不受影响）。
+[profile.dev]
+debug = "line-tables-only"
