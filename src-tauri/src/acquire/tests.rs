@@ -312,6 +312,79 @@ fn ssh_mode_never_falls_back_to_a_mirror() {
     assert_eq!(slug(&routes[0].1).unwrap(), "alice/repo");
     assert!(routes[0].1.starts_with("ssh://git@ssh.github.com:443/"));
 }
+#[test]
+fn update_request_round_trips_kind() {
+    let data = serde_json::json!({ "kind": "update", "repo": "alice/repo" });
+    let request: Request = serde_json::from_value(data).unwrap();
+    assert!(matches!(&request, Request::Update { repo } if repo == "alice/repo"));
+    assert_eq!(serde_json::to_value(request).unwrap()["kind"], "update");
+}
+
+/// Build `count` empty commits in a local repository and return its file URL.
+fn seed_repo(dir: &std::path::Path, count: usize) -> String {
+    fs::create_dir_all(dir).unwrap();
+    let git = |a: &[&str]| {
+        std::process::Command::new("git")
+            .current_dir(dir)
+            .args(a)
+            .output()
+            .unwrap()
+    };
+    git(&["init", "-b", "trunk"]);
+    for i in 0..count {
+        git(&[
+            "-c", "user.name=Test", "-c", "user.email=t@e.invalid",
+            "commit", "--allow-empty", "-m", &format!("c{i}"),
+        ]);
+    }
+    url::Url::from_directory_path(dir).unwrap().to_string()
+}
+
+/// Apply a fast-forward only when the checkout is clean and not ahead.
+#[tokio::test]
+async fn incremental_update_fast_forwards_only_when_safe() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("src");
+    let source = seed_repo(&src, 1);
+    let n = Network::default();
+    let jobs = Jobs::default();
+    let j = job(&jobs);
+
+    // Clone the first commit locally, then add two commits to the source.
+    let work = tmp.path().join("work");
+    let mut c = transfer::git(&n, true);
+    c.env("GIT_ALLOW_PROTOCOL", "file")
+        .args(["clone", "--", &source])
+        .arg(&work);
+    assert!(c.output().await.unwrap().status.success());
+    for i in 1..3 {
+        let mut c = transfer::git(&n, true);
+        c.current_dir(&src)
+            .args(["-c", "user.name=Test", "-c", "user.email=t@e.invalid",
+                  "commit", "--allow-empty", "-m", &format!("c{i}")]);
+        assert!(c.output().await.unwrap().status.success());
+    }
+    // Fetch remote tip so FETCH_HEAD is set, without touching the working tree.
+    let mut c = transfer::git(&n, true);
+    c.current_dir(&work)
+        .env("GIT_ALLOW_PROTOCOL", "file")
+        .args(["fetch", "--no-tags", "--", &source, "trunk"]);
+    assert!(c.output().await.unwrap().status.success());
+
+    // Dirty worktree: must refuse to fast-forward, keeping objects only.
+    fs::write(work.join("dirty.txt"), "x").unwrap();
+    let (applied, detail) = incremental::apply(&j, &n, &work).await.unwrap();
+    assert!(!applied && detail.contains("未快进"));
+    fs::remove_file(work.join("dirty.txt")).unwrap();
+
+    // Clean checkout: fast-forward two commits.
+    let (applied, detail) = incremental::apply(&j, &n, &work).await.unwrap();
+    assert!(applied && detail.contains("快进 2"));
+    let mut c = transfer::git(&n, false);
+    c.current_dir(&work).args(["rev-list", "--count", "HEAD"]);
+    assert_eq!(String::from_utf8(c.output().await.unwrap().stdout).unwrap().trim(), "3");
+}
+
 #[tokio::test]
 async fn unavailable_mirror_falls_back_to_official() {
     let data = b"verified fallback";

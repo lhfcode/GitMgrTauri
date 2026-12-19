@@ -12,9 +12,11 @@ export type CloneTask = {
   complete: boolean;
   singleBranch?: boolean;
 };
+export type UpdateTask = { kind: "update"; repo: string };
 export type Task =
   | CloneTask
   | { kind: "deepen"; repo: string; depth: number }
+  | UpdateTask
   | {
       kind: "file";
       url: string;
@@ -53,6 +55,9 @@ export function cloneCommandPreview({ depth, singleBranch, complete }: CloneTask
   const commands = [clone.join(" ")];
   if (complete && depth !== 0) commands.push("git fetch --unshallow -- <repo-url>");
   return commands;
+}
+export function updateCommandPreview() {
+  return ["git fetch --no-tags origin <branch>", "git merge --ff-only FETCH_HEAD"];
 }
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;

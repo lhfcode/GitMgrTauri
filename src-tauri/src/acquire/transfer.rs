@@ -110,6 +110,56 @@ pub(super) async fn clone_repo(
     j.check()?;
     Err(errors.join("；"))
 }
+/// Commits fetched per `--deepen` step. Small steps keep each pack bounded so a
+/// weak link can finish one step at a time; every successful step permanently
+/// moves the shallow boundary, so a retry resumes instead of restarting.
+const DEEPEN_STEP: u32 = 250;
+
+/// Deepen in bounded steps. `depth == 0` means "fetch until complete";
+/// otherwise at most `depth` additional commits are requested.
+async fn deepen_steps(
+    j: &Job<'_>,
+    n: &Network,
+    dir: &Path,
+    url: &str,
+    mirror: bool,
+    depth: u32,
+    line: &str,
+) -> R<()> {
+    let mut done = 0u32;
+    loop {
+        j.check()?;
+        let mut c = git(n, false);
+        c.current_dir(dir)
+            .args(["rev-parse", "--is-shallow-repository"]);
+        let out = j.exec(c, 10, "检查浅仓库", None).await?;
+        if out.trim_ascii() != b"true" {
+            return Ok(());
+        }
+        if depth > 0 && done >= depth {
+            return Ok(());
+        }
+        let step = if depth == 0 {
+            DEEPEN_STEP
+        } else {
+            DEEPEN_STEP.min(depth - done)
+        };
+        let mut c = git(n, mirror);
+        c.current_dir(dir).args([
+            "fetch",
+            "--no-tags",
+            "--deepen",
+            &step.to_string(),
+            "--",
+            url,
+        ]);
+        j.exec(c, 1800, &format!("补历史 · {line} · 累计 {done}"), None)
+            .await?;
+        done = done.saturating_add(step);
+        j.note(&format!("补历史 · {line} · 已取 {done} 个提交"), 0);
+    }
+}
+
 pub(super) async fn deepen(
     j: &Job<'_>,
     n: &Network,
@@ -132,19 +182,13 @@ pub(super) async fn deepen(
     }
     let mut errors = vec![];
     for (line, url) in n.git_routes(&repo)? {
-        let mut c = git(n, line != "官方");
-        c.current_dir(dir).arg("fetch");
-        if depth == 0 {
-            c.arg("--unshallow");
-        } else {
-            c.args(["--deepen", &depth.to_string()]);
+        match deepen_steps(j, n, dir, &url, line != "官方", depth, &line).await {
+            Ok(()) => return Ok(receipt(dir, "历史已更新，未切换分支或修改工作文件")),
+            Err(e) => {
+                j.check()?;
+                errors.push(e);
+            }
         }
-        c.args(["--", &url]);
-        match j.exec(c, 7200, &format!("补历史 · {line}"), None).await {
-            Ok(_) => return Ok(receipt(dir, "历史已更新，未切换分支或修改工作文件")),
-            Err(e) => errors.push(e),
-        }
-        j.check()?;
     }
     Err(errors.join("；"))
 }

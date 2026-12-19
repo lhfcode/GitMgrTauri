@@ -1,6 +1,9 @@
 # ZCode session files
 .zcode/
 
+# WorkBuddy local session data
+.workbuddy/
+
 # Local code review reports (ocr review output)
 .review/
 

@@ -1,4 +1,5 @@
 pub mod history;
+mod incremental;
 mod network;
 mod release_page;
 mod segments;
@@ -228,6 +229,9 @@ pub enum Request {
         repo: String,
         depth: u32,
     },
+    Update {
+        repo: String,
+    },
     File {
         name: String,
         url: String,
@@ -268,6 +272,7 @@ pub async fn acquire(
             single_branch,
         } => transfer::clone_repo(&j, &network, &dir, &repo, depth, complete, single_branch).await,
         Request::Deepen { repo, depth } => transfer::deepen(&j, &network, &dir, &repo, depth).await,
+        Request::Update { repo } => incremental::update(&j, &network, &dir, &repo).await,
         Request::File {
             name,
             url,

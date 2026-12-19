@@ -12,6 +12,7 @@ import type { Project } from "../api";
 import { useProjectStore, projectPathKey } from "../stores/projects";
 import {
   cloneCommandPreview,
+  updateCommandPreview,
   formatBytes,
   suggestedName,
   type CloneTask,
@@ -29,7 +30,7 @@ const msg = useMessage(),
   dialog = useDialog(),
   store = useProjectStore();
 const page = ref<"get" | "network" | "history">("get"),
-  type = ref<"clone" | "release" | "link" | "deepen">("clone");
+  type = ref<"clone" | "release" | "link" | "deepen" | "update">("clone");
 const repo = ref(""),
   dir = ref(""),
   tag = ref("latest"),
@@ -66,6 +67,7 @@ const cloneTask = computed<CloneTask>(() => ({
   singleBranch: mode.value === "fullDefault",
 }));
 const cloneCommands = computed(() => cloneCommandPreview(cloneTask.value));
+const updateCommands = computed(() => updateCommandPreview());
 const ssh = ref(false), compat = ref(false),
   proxy = ref(""),
   mirrors = ref(""),
@@ -274,7 +276,11 @@ async function run(tasks: Task[], directory = dir.value) {
       const title =
         request.kind === "file"
           ? request.name
-          : (request.kind === "clone" ? "克隆 " : "补历史 ") + request.repo;
+          : request.kind === "clone"
+            ? "克隆 " + request.repo
+            : request.kind === "update"
+              ? "更新 " + request.repo
+              : "补历史 " + request.repo;
       current.value = crypto.randomUUID();
       bytes.value = 0;
       total.value = request.kind === "file" ? request.size : null;
@@ -351,6 +357,7 @@ function start() {
   if (!canStart.value) return;
   let items: Task[];
   if (type.value === "clone") items = [cloneTask.value];
+  else if (type.value === "update") items = [{ kind: "update", repo: repo.value.trim() }];
   else if (type.value === "deepen")
     items = [
       { kind: "deepen", repo: repo.value.trim(), depth: Number(deepenBy.value) },
@@ -378,7 +385,12 @@ const canStart = computed(
       ? url.value.trim() && file.value.trim()
       : type.value === "release"
         ? fromList.value.length
-        : repo.value.trim() && (type.value === "clone" ? validCloneDepth.value : validDepth(deepenBy.value, 0))),
+        : repo.value.trim() &&
+          (type.value === "clone"
+            ? validCloneDepth.value
+            : type.value === "update"
+              ? true
+              : validDepth(deepenBy.value, 0))),
 );
 function remove(row: Entry) {
   dialog.warning({
@@ -412,6 +424,7 @@ async function exportRows(csv: boolean) {
 }
 const modes = [
   ["clone", "克隆仓库", "Clone"],
+  ["update", "更新仓库", "Update"],
   ["release", "Release 附件", "Release assets"],
   ["link", "附件直链", "Direct link"],
   ["deepen", "补历史", "Fetch history"],
@@ -499,6 +512,19 @@ const modes = [
                 </output>
               </div>
             </template>
+            <template v-if="type === 'update'">
+              <div class="clone-command-preview">
+                <div class="clone-command-heading">
+                  <span id="update-command-label">{{ t('Git 命令预览','Git command preview') }}</span>
+                </div>
+                <output
+                  aria-labelledby="update-command-label"
+                  :title="t('普通拉取失败时自动改用分段拉取；仅在仓库干净且本地无领先提交时快进。','Segmented fetch is used automatically if a plain fetch fails. Fast-forward only runs when the checkout is clean with no local commits ahead.')"
+                >
+                  <code v-for="command in updateCommands" :key="command">{{ command }}</code>
+                </output>
+              </div>
+            </template>
             <div v-if="type === 'deepen'" class="fetch-number">
               <span>{{ t('追加提交数（0 表示补全）','Additional commits (0 for all)') }}</span>
               <WorkbenchNumberField v-model="deepenBy" :min="0" :label="t('追加提交数（0 表示补全）','Additional commits (0 for all)')"
@@ -556,7 +582,7 @@ const modes = [
               ><input type="checkbox" v-model="parallel" />{{ t('大附件自动分段（≥ 8 MiB 且有长度、摘要时启用）','Segment large assets (≥ 8 MiB with known size and digest)') }}</label
             >
             <label
-              >{{ type === "deepen" ? t("现有浅仓库目录","Existing shallow checkout") : t("保存到目录","Destination folder")
+              >{{ type === "deepen" ? t("现有浅仓库目录","Existing shallow checkout") : type === "update" ? t("现有仓库目录","Existing checkout") : t("保存到目录","Destination folder")
               }}<span class="inline"
                 ><input v-model="dir" placeholder="选择本机已有目录" /><button
                   @click="choose"
@@ -569,9 +595,11 @@ const modes = [
               {{
                 type === "clone"
                   ? t("克隆成功后自动登记到仓库总览；不会覆盖同名目录。","Cloned repositories are registered automatically. Existing folders are not overwritten.")
-                  : type === "deepen"
-                    ? t("仅获取历史，不切换分支。将核对所选目录的 origin。","Fetch history without switching branches. The selected folder origin is checked.")
-                    : t("有 SHA256 的附件可安全续传；没有摘要时仅计算哈希，不视为校验通过。","SHA-256 enables safe resume. Without an expected digest, the hash is computed but not verified.")
+                  : type === "update"
+                    ? t("先尝试普通拉取，失败时自动分段获取并保留已完成部分；仅在仓库干净且本地无领先提交时快进，否则只拉取对象。将核对所选目录的 origin 与远程分支。","Tries a plain fetch first, then falls back to segmented fetch that keeps completed work. Fast-forward only when clean with no local commits ahead; otherwise only objects are fetched. The checkout origin and remote branch are checked.")
+                    : type === "deepen"
+                      ? t("仅获取历史，不切换分支；大仓库分小步补全，中断后重跑可继续。将核对所选目录的 origin。","Fetch history without switching branches; large repositories are deepened in bounded steps and resume on retry. The selected folder origin is checked.")
+                      : t("有 SHA256 的附件可安全续传；没有摘要时仅计算哈希，不视为校验通过。","SHA-256 enables safe resume. Without an expected digest, the hash is computed but not verified.")
               }}
             </p>
           </fieldset>
@@ -583,7 +611,9 @@ const modes = [
                   ? t("下载附件","Download asset")
                   : type === "clone"
                     ? t("开始克隆","Clone")
-                    : t("获取历史","Fetch history")
+                    : type === "update"
+                      ? t("更新仓库","Update")
+                      : t("获取历史","Fetch history")
             }}
           </button>
         </section>
